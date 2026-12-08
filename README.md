@@ -29,6 +29,9 @@ Dexed Forks
 
 Changelog
 ---------
+#### Version 1.2.0
+* Mono note priority
+
 #### Version 1.1.1
 * Better preset import from previous (1.0.x) version
 * Fix cartridge saving from DAW settings

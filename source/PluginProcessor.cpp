@@ -96,7 +96,8 @@ DexedAudioProcessor::DexedAudioProcessor()
     engineType = -1;
     
     vuSignal = 0;
-    monoMode = 0;
+    monoMode = false;
+    monoPriority = DEXED_MONO_LAST;
 
     resolvAppDir();
     
@@ -171,6 +172,9 @@ void DexedAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) 
     lfo.reset(activeProgram.getParameters(137));
 
     command.reset();
+
+    // the reset above may have discarded a pending mono settings change
+    resetMonoMode();
 }
 
 void DexedAudioProcessor::releaseResources() {
@@ -379,20 +383,19 @@ void DexedAudioProcessor::keydown(uint8_t channel, uint8_t pitch, uint8_t velo) 
     }
 
     if ( monoMode ) {
-        for(int i=0; i<MAX_ACTIVE_NOTES; i++) {            
-            if ( voices[i].live ) {
-                // all keys are up, only transfer signal
-                if ( ! voices[i].keydown ) {
-                    voices[i].live = false;
-                    voices[note].dx7_note->transferSignal(*voices[i].dx7_note);
-                    break;
-                }
-                if ( voices[i].midi_note > pitch ) {
-                    voices[i].live = false;
+        // the new note stays silent if a held note has priority over it
+        if ( findMonoPriorityVoice() != note )
+            return;
+
+        for(int i=0; i<MAX_ACTIVE_NOTES; i++) {
+            if ( i != note && voices[i].live ) {
+                voices[i].live = false;
+                // legato if the previous key is still down, else only transfer signal
+                if ( voices[i].keydown )
                     voices[note].dx7_note->transferState(*voices[i].dx7_note);
-                    break;
-                }
-                return;
+                else
+                    voices[note].dx7_note->transferSignal(*voices[i].dx7_note);
+                break;
             }
         }
     }
@@ -435,17 +438,9 @@ void DexedAudioProcessor::keyup(uint8_t chan, uint8_t pitch, uint8_t velo) {
         return;
     }
     
-    if ( monoMode ) {
-        int highNote = -1;
-        int target = 0;
-        for (int i=0; i<MAX_ACTIVE_NOTES;i++) {
-            if ( voices[i].keydown && voices[i].midi_note > highNote ) {
-                target = i;
-                highNote = voices[i].midi_note;
-            }
-        }
-        
-        if ( highNote != -1 && voices[note].live ) {
+    if ( monoMode && voices[note].live ) {
+        int target = findMonoPriorityVoice();
+        if ( target != -1 ) {
             voices[note].live = false;
             voices[target].live = true;
             voices[target].dx7_note->transferState(*voices[note].dx7_note);
@@ -457,6 +452,31 @@ void DexedAudioProcessor::keyup(uint8_t chan, uint8_t pitch, uint8_t velo) {
     } else {
         voices[note].dx7_note->keyup();
     }
+}
+
+int DexedAudioProcessor::findMonoPriorityVoice() const {
+    int best = -1;
+    for (int i = 0; i < MAX_ACTIVE_NOTES; i++) {
+        const ProcessorVoice &v = voices[i];
+        if ( !v.keydown )
+            continue;
+        if ( best == -1 ) {
+            best = i;
+            continue;
+        }
+
+        const ProcessorVoice &b = voices[best];
+        bool newer = v.keydown_seq > b.keydown_seq;
+        bool better = newer;
+        if ( monoPriority == DEXED_MONO_LOW )
+            better = v.midi_note < b.midi_note || (v.midi_note == b.midi_note && newer);
+        else if ( monoPriority == DEXED_MONO_HIGH )
+            better = v.midi_note > b.midi_note || (v.midi_note == b.midi_note && newer);
+
+        if ( better )
+            best = i;
+    }
+    return best;
 }
 
 void DexedAudioProcessor::panic() {
@@ -495,6 +515,8 @@ void DexedAudioProcessor::setEngineType(int tp) {
 void DexedAudioProcessor::resetMonoMode() {
     panic();
     monoMode = parameters.getParameter(IDs::monoMode.name)->getValue() > 0.5f;
+    auto *priority = parameters.getParameter(IDs::monoPriority.name);
+    monoPriority = static_cast<DexedMonoPriority>(juce::roundToInt(priority->convertFrom0to1(priority->getValue())));
 }
 
 // ====================================================================

@@ -57,6 +57,7 @@ private:
     std::unique_ptr<juce::ComboBox> sysexIn;
     std::unique_ptr<juce::Slider> sysexChl;
     std::unique_ptr<juce::ComboBox> engineType;
+    std::unique_ptr<juce::ComboBox> monoPriority;
     std::unique_ptr<LightedToggleButton> showKeyboard;
     std::unique_ptr<juce::TextButton> sclButton;
     std::unique_ptr<juce::TextButton> kbmButton;

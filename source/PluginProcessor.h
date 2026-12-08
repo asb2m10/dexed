@@ -53,6 +53,13 @@ struct ProcessorVoice {
     Dx7Note *dx7_note;
 };
 
+// Order must match the choices of the monoPriority parameter
+enum DexedMonoPriority {
+    DEXED_MONO_LOW,
+    DEXED_MONO_HIGH,
+    DEXED_MONO_LAST
+};
+
 enum DexedEngineResolution {
     DEXED_ENGINE_MODERN,
     DEXED_ENGINE_MARKI,
@@ -82,6 +89,7 @@ class DexedAudioProcessor  : public AudioProcessor, public MidiInputCallback, pu
 
     bool sustain;
     bool monoMode;
+    DexedMonoPriority monoPriority;
     
     // Extra buffering for when GetSamples wants a buffer not a multiple of N
     float extra_buf[N];
@@ -106,6 +114,12 @@ class DexedAudioProcessor  : public AudioProcessor, public MidiInputCallback, pu
     void processMidiMessage(const MidiMessage *msg);
     void keydown(uint8_t chan, uint8_t pitch, uint8_t velo);
     void keyup(uint8_t, uint8_t pitch, uint8_t velo);
+
+    /**
+     * Returns the voice that must sound in mono mode among the keydown voices,
+     * according to monoPriority, or -1 if no key is down.
+     */
+    int findMonoPriorityVoice() const;
 
     /**
      * Process midi messages until the samplePos is reached.

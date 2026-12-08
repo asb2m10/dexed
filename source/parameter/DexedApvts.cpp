@@ -81,6 +81,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout() {
     params.add(std::make_unique<ParameterDx>(IDs::pitchModSens, 7));
 
     params.add(std::make_unique<AudioParameterBool>(IDs::monoMode.parameter(), IDs::monoMode.displayName(), false));
+    juce::StringArray monoPriorityChoices = { "Low note", "High note", "Last note" };
+    params.add(std::make_unique<AudioParameterChoice>(IDs::monoPriority.parameter(), IDs::monoPriority.displayName(), monoPriorityChoices, 2));
     params.add(std::make_unique<juce::AudioParameterFloat> (
         IDs::masterTuneAdj.parameter(),
         "Master Tune Adj",
