@@ -45,6 +45,7 @@ namespace IDs {
 
             DECLARE_META(output)
             DECLARE_META(monoMode)
+            DECLARE_META(monoPriority)
             DECLARE_META(masterTuneAdj)
             DECLARE_META(cutoff)
             DECLARE_META(resonance)

@@ -100,6 +100,12 @@ void DexedAudioProcessor::mapParameters() {
         });
     });
 
+    parameters.mapTo(IDs::monoPriority.name, [this](float newValue) {
+        command.push([](DexedAudioProcessor &proc) {
+            proc.resetMonoMode();
+        });
+    });
+
     // Modulation parameters - Wheel
     parameters.mapTo(IDs::modWheel.name, [this](float newValue) {
         controllers.wheel.range = static_cast<int>(newValue);
