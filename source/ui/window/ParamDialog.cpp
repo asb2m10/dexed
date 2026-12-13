@@ -220,23 +220,20 @@ ParamDialog::ParamDialog (DexedApvts &apvts, DexedAudioProcessor &proc) : apvts_
     transposeScale->setWantsKeyboardFocus(true);
     attachments_.addAndAttach(std::move(transposeScale));
 
-    mpePBRange.reset (new juce::Slider ("mpePBRange"));
+    mpePBRange.reset (new juce::Slider (IDs::mpeBendRange.name));
     addAndMakeVisible (mpePBRange.get());
     mpePBRange->setExplicitFocusOrder (32);
-    mpePBRange->setRange (0, 96, 1);
     mpePBRange->setSliderStyle (juce::Slider::RotaryVerticalDrag);
     mpePBRange->setTextBoxStyle (juce::Slider::TextBoxLeft, false, 80, 20);
-    mpePBRange->addListener (this);
-
     mpePBRange->setBounds (616, 319, 72, 24);
+    attachments_.attach (mpePBRange.get());
 
-    mpeEnabled.reset (new LightedToggleButton ("mpeEnabled"));
+    mpeEnabled.reset (new LightedToggleButton (IDs::mpeEnabled.name));
     addAndMakeVisible (mpeEnabled.get());
     mpeEnabled->setExplicitFocusOrder (31);
     mpeEnabled->setButtonText (juce::String());
-    mpeEnabled->addListener (this);
-
     mpeEnabled->setBounds (456, 320, 48, 30);
+    attachments_.attach (mpeEnabled.get());
 
     transposeHelp.reset (new juce::ImageButton ("new button"));
     addAndMakeVisible (transposeHelp.get());
@@ -796,10 +793,6 @@ void ParamDialog::buttonClicked (juce::Button* buttonThatWasClicked) {
         handled = true;
         //[/UserButtonCode_resetTuningButton]
     }
-    else if (buttonThatWasClicked == mpeEnabled.get()) {
-        //[UserButtonCode_mpeEnabled] -- add your button handler code here..
-        //[/UserButtonCode_mpeEnabled]
-    }
     else if (buttonThatWasClicked == transposeHelp.get()) {
         //[UserButtonCode_transposeHelp] -- add your button handler code here..
         auto te = new TextEditor();
@@ -863,9 +856,6 @@ void ParamDialog::setDialogValues(Controllers &c, SysexComm &mgr, bool showKey, 
 
     // Modulation components (whl, ft, br, at) are synced via parameter attachments
 
-    mpeEnabled->setToggleState(c.mpeEnabled, dontSendNotification);
-    mpePBRange->setValue(c.mpePitchBendRange, dontSendNotification);
-
     // TODO: fix for JUCE 8 migration
     // StringArray inputs = MidiInput::getDevices();
     // int idx = inputs.indexOf(mgr.getInput());
@@ -896,9 +886,6 @@ bool ParamDialog::getDialogValues(Controllers &c, SysexComm &mgr, bool *showKey,
     bool ret = true;
 
     // Modulation components (whl, ft, br, at) are synced via parameter attachments
-
-    c.mpeEnabled = mpeEnabled->getToggleState();
-    c.mpePitchBendRange = mpePBRange->getValue();
 
     c.refresh();
 
@@ -961,7 +948,8 @@ static juce::StringArray dialogParamIds() {
         IDs::modFoot.name,         IDs::modFootPitch.name,    IDs::modFootAmp.name,    IDs::modFootEgBias.name,
         IDs::modBreath.name,       IDs::modBreathPitch.name,  IDs::modBreathAmp.name,  IDs::modBreathEgBias.name,
         IDs::modAftertouch.name,   IDs::modAftertouchPitch.name, IDs::modAftertouchAmp.name, IDs::modAftertouchEgBias.name,
-        IDs::engineType.name,      IDs::monoPriority.name
+        IDs::engineType.name,      IDs::monoPriority.name,
+        IDs::mpeEnabled.name,      IDs::mpeBendRange.name
     };
 }
 

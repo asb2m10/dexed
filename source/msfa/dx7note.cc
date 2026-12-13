@@ -209,8 +209,10 @@ void Dx7Note::init(const uint8_t patch[156], int midinote, int velocity, int cha
     ampmoddepth_ = (patch[140] * 165) >> 6;
     opSwitch_ = patch[155];
 
-    // MPE default values
-    mpePitchBend = 8192;
+    // per-note expression default values
+    noteBend = 0;
+    notePressure = 0;
+    noteTimbre = 0;
 }
 
 void Dx7Note::initPortamento(const Dx7Note &srcNote) {
@@ -220,12 +222,14 @@ void Dx7Note::initPortamento(const Dx7Note &srcNote) {
 }
 
 void Dx7Note::compute(int32_t *buf, int32_t lfo_val, int32_t lfo_delay, const Controllers *ctrls) {
+    const FmModAmount mod = (notePressure || noteTimbre) ? ctrls->noteMod(notePressure, noteTimbre) : ctrls->mod;
+
     // ==== PITCH ====
     uint32_t pmd = pitchmoddepth_ * lfo_delay;  // Q32
     int32_t senslfo = pitchmodsens_ * (lfo_val - (1 << 23));
     int32_t pmod_1 = (((int64_t) pmd) * (int64_t) senslfo) >> 39;
     pmod_1 = abs(pmod_1);
-    int32_t pmod_2 = (int32_t)(((int64_t)ctrls->pitch_mod * (int64_t)senslfo) >> 14);
+    int32_t pmod_2 = (int32_t)(((int64_t)mod.pitch * (int64_t)senslfo) >> 14);
     pmod_2 = abs(pmod_2);
     int32_t pitch_mod = max(pmod_1, pmod_2);
     pitch_mod = pitchenv_.getsample() + (pitch_mod * (senslfo < 0 ? -1 : 1));
@@ -246,12 +250,7 @@ void Dx7Note::compute(int32_t *buf, int32_t lfo_val, int32_t lfo_delay, const Co
         }
     }
 
-    if( ctrls->mpeEnabled )
-    {
-        int d = ((float)( (mpePitchBend-0x2000) << 11 )) * ctrls->mpePitchBendRange / 12.0; 
-        // std::cout << mpePitchBend << " " << 0x2000 << " " << d << std::endl;
-        pb += d;
-    }
+    pb += noteBend;
 
     if( ! tuning_state_->is_standard_tuning() && pb != 0 )
     {
@@ -274,11 +273,11 @@ void Dx7Note::compute(int32_t *buf, int32_t lfo_val, int32_t lfo_delay, const Co
     lfo_val = (1<<24) - lfo_val;
     uint32_t amod_1 = (uint32_t)(((int64_t) ampmoddepth_ * (int64_t) lfo_delay) >> 8); // Q24 :D
     amod_1 = (uint32_t)(((int64_t) amod_1 * (int64_t) lfo_val) >> 24);
-    uint32_t amod_2 = (uint32_t)(((int64_t) ctrls->amp_mod * (int64_t) lfo_val) >> 7); // Q?? :|
+    uint32_t amod_2 = (uint32_t)(((int64_t) mod.amp * (int64_t) lfo_val) >> 7); // Q?? :|
     uint32_t amd_mod = max(amod_1, amod_2);
     
     // ==== EG AMP MOD ====
-    uint32_t amod_3 = (ctrls->eg_mod+1) << 17;
+    uint32_t amod_3 = (mod.eg+1) << 17;
     amd_mod = max((1<<24) - amod_3, amd_mod);
 
     int porta_rate;

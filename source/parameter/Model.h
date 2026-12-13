@@ -82,6 +82,9 @@ namespace IDs {
             DECLARE_META(pitchRangeDown)
             DECLARE_META(pitchStep)
 
+            DECLARE_META(mpeEnabled)
+            DECLARE_META(mpeBendRange)
+
         DECLARE_ID(profile)
             DECLARE_ID(midiCCMappings)
                 DECLARE_ID(midiCCMapping)

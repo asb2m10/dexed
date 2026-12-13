@@ -5,7 +5,7 @@
 
 class MidiCCHandler : public juce::ValueTree::Listener {
     DexedApvts &apvts;
-    std::array<juce::RangedAudioParameter*, 127> map;
+    std::array<juce::RangedAudioParameter*, 128> map;
     juce::RangedAudioParameter *mapInProgress;
     juce::ValueTree vtConfig;
     std::function<void()> callback = [] {};

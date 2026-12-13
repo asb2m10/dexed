@@ -173,8 +173,9 @@ void DexedAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) 
 
     command.reset();
 
-    // the reset above may have discarded a pending mono settings change
+    // the reset above may have discarded a pending mono or MPE settings change
     resetMonoMode();
+    resetMpe();
 }
 
 void DexedAudioProcessor::releaseResources() {
@@ -204,7 +205,7 @@ void DexedAudioProcessor::processBlock(AudioSampleBuffer& buffer, MidiBuffer& mi
     if ( refreshVoice.compareAndSetBool(false, true) ) {
         for(i=0;i < MAX_ACTIVE_NOTES;i++) {
             if ( voices[i].live )
-                voices[i].dx7_note->update(activeProgram.getRawData(), voices[i].midi_note, voices[i].velocity, voices[i].channel);
+                voices[i].dx7_note->update(activeProgram.getRawData(), voices[i].midi_note, voices[i].velocity, tuningChannel(voices[i].channel));
         }
         lfo.reset(activeProgram.getParameters(137));
     }
@@ -328,8 +329,7 @@ void DexedAudioProcessor::keydown(uint8_t channel, uint8_t pitch, uint8_t velo) 
         velo = ((float)velo) * 0.7874015; // 100/127
     }
 
-    // Single fused pass: voice-stealing scoring + triggerLfo (any keydown?)
-    // + MPE same-channel-keydown detection.
+    // Single fused pass: voice-stealing scoring + triggerLfo (any keydown?).
     // Stealing preference (highest score wins; ties broken by least-recent keydown):
     //   +4 not playing, +2 key up, +1 same pitch.
     bool triggerLfo = true;
@@ -339,12 +339,8 @@ void DexedAudioProcessor::keydown(uint8_t channel, uint8_t pitch, uint8_t velo) 
     for (int i = 0; i < MAX_ACTIVE_NOTES; i++) {
         const ProcessorVoice &v = voices[note];
 
-        if ( v.keydown ) {
+        if ( v.keydown )
             triggerLfo = false;
-            // Two keydowns on the same channel => source is not MPE.
-            if ( controllers.mpeEnabled && v.channel == channel )
-                controllers.mpeEnabled = false;
-        }
 
         int score = 0;
         if ( !v.dx7_note->isPlaying() ) score += 4;
@@ -373,7 +369,8 @@ void DexedAudioProcessor::keydown(uint8_t channel, uint8_t pitch, uint8_t velo) 
     voices[note].keydown_seq = nextKeydownSeq++;
     // to avoid click, don't sync oscillators when voice stealing
     bool voice_steal = voices[note].dx7_note->isPlaying();
-    voices[note].dx7_note->init(activeProgram.getRawData(), pitch, velo, channel, &controllers);
+    voices[note].dx7_note->init(activeProgram.getRawData(), pitch, velo, tuningChannel(channel), &controllers);
+    updateMpeVoices(channel);
     if ( activeProgram[IDs::oscKeySync.pos] && !voice_steal ) {
         voices[note].dx7_note->oscSync();
     }
@@ -423,10 +420,9 @@ void DexedAudioProcessor::keyup(uint8_t chan, uint8_t pitch, uint8_t velo) {
 
     int note;
     for (note=0; note<MAX_ACTIVE_NOTES; ++note) {
-        if ( ( ( controllers.mpeEnabled && voices[note].channel == chan ) || // MPE node - find voice by channel
-               (!controllers.mpeEnabled && voices[note].midi_note == pitch ) ) && // regular mode find voice by pitch
-            voices[note].keydown ) { // but still only grab the one which is keydown
-            voices[note].keydown = false;
+        if ( voices[note].midi_note == pitch &&
+             ( !mpe.isActive() || voices[note].channel == chan ) && // with MPE, the same pitch can be held on many channels
+             voices[note].keydown ) { // but still only grab the one which is keydown
 			//TRACE("deactivate %d [ %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d ]", pitch, ACT(voices[0]), ACT(voices[1]), ACT(voices[2]), ACT(voices[3]), ACT(voices[4]), ACT(voices[5]), ACT(voices[6]), ACT(voices[7]), ACT(voices[8]), ACT(voices[9]), ACT(voices[10]), ACT(voices[11]), ACT(voices[12]), ACT(voices[13]), ACT(voices[14]), ACT(voices[15]));
             break;
         }
@@ -437,7 +433,14 @@ void DexedAudioProcessor::keyup(uint8_t chan, uint8_t pitch, uint8_t velo) {
 		TRACE("note found ??? %d [ %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d ]", pitch, ACT(voices[0]), ACT(voices[1]), ACT(voices[2]), ACT(voices[3]), ACT(voices[4]), ACT(voices[5]), ACT(voices[6]), ACT(voices[7]), ACT(voices[8]), ACT(voices[9]), ACT(voices[10]), ACT(voices[11]), ACT(voices[12]), ACT(voices[13]), ACT(voices[14]), ACT(voices[15]));
         return;
     }
-    
+
+    releaseVoice(note);
+}
+
+void DexedAudioProcessor::releaseVoice(int note) {
+    voices[note].keydown = false;
+    voices[note].sustained = sustain;
+
     if ( monoMode && voices[note].live ) {
         int target = findMonoPriorityVoice();
         if ( target != -1 ) {
@@ -447,11 +450,8 @@ void DexedAudioProcessor::keyup(uint8_t chan, uint8_t pitch, uint8_t velo) {
         }
     }
     
-    if ( sustain ) {
-        voices[note].sustained = true;
-    } else {
+    if ( !sustain )
         voices[note].dx7_note->keyup();
-    }
 }
 
 int DexedAudioProcessor::findMonoPriorityVoice() const {
@@ -519,6 +519,37 @@ void DexedAudioProcessor::resetMonoMode() {
     monoPriority = static_cast<DexedMonoPriority>(juce::roundToInt(priority->convertFrom0to1(priority->getValue())));
 }
 
+void DexedAudioProcessor::resetMpe() {
+    bool enabled = parameters.getParameter(IDs::mpeEnabled.name)->getValue() > 0.5f;
+    auto *range = parameters.getParameter(IDs::mpeBendRange.name);
+    applyMpeLayoutChange(mpe.configure(enabled, juce::roundToInt(range->convertFrom0to1(range->getValue()))));
+}
+
+void DexedAudioProcessor::applyMpeLayoutChange(MpeState::LayoutChange change) {
+    if ( change == MpeState::LayoutChange::channels ) {
+        panic();
+    } else if ( change == MpeState::LayoutChange::bendRange ) {
+        for (int channel = 1; channel <= 16; channel++)
+            updateMpeVoices(channel);
+    }
+}
+
+void DexedAudioProcessor::updateMpeVoices(int channel) {
+    if ( !mpe.isMember(channel) )
+        return;
+
+    const MpeState::Expression &expression = mpe.getExpression(channel);
+    int32_t bend = mpe.getLogFreqBend(channel);
+    for (int i = 0; i < MAX_ACTIVE_NOTES; i++) {
+        // a released voice keeps its last values, the channel may be reused by another note
+        if ( voices[i].channel == channel && ( voices[i].keydown || voices[i].sustained ) ) {
+            voices[i].dx7_note->noteBend = bend;
+            voices[i].dx7_note->notePressure = expression.pressure;
+            voices[i].dx7_note->noteTimbre = expression.timbre;
+        }
+    }
+}
+
 // ====================================================================
 bool DexedAudioProcessor::peekVoiceStatus() {
     if ( currentNote == -1 )
@@ -559,6 +590,10 @@ bool DexedAudioProcessor::acceptsMidi() const {
 }
 
 bool DexedAudioProcessor::producesMidi() const {
+    return true;
+}
+
+bool DexedAudioProcessor::supportsMPE() const {
     return true;
 }
 

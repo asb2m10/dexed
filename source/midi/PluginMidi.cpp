@@ -19,42 +19,13 @@ void DexedAudioProcessor::processMidiMessage(const MidiMessage *msg) {
 
     const uint8 *buf  = msg->getRawData();
     uint8_t cmd = buf[0];
-    uint8_t cf0 = cmd & 0xf0;
     auto channel = msg->getChannel();
 
-    if( controllers.mpeEnabled && channel != 1 &&
-        (
-            (cf0 == 0xb0 && buf[1] == 74 ) || //timbre
-            (cf0 == 0xd0 ) || // aftertouch
-            (cf0 == 0xe0 ) // pb
-            )
-        ) {
-        // OK so find my voice index
-        int voiceIndex = -1;
-        for( int i=0; i<MAX_ACTIVE_NOTES; ++i ) {
-            if( voices[i].keydown && voices[i].channel == channel ) {
-                voiceIndex = i;
-                break;
-            }
-        }
-        if( voiceIndex >= 0 ) {
-            int i = voiceIndex;
-            switch(cf0) {
-            // THIS IS COMMENTED SINCE mepTimbre and mpePressure is not used
-            // case 0xb0:
-            //     voices[i].mpeTimbre = (int)buf[2];
-            //     voices[i].dx7_note->mpeTimbre = (int)buf[2];
-            //     break;
-            // case 0xd0:
-            //     voices[i].mpePressure = (int)buf[1];
-            //     voices[i].dx7_note->mpePressure = (int)buf[1];
-            //     break;
-            case 0xe0:
-                voices[i].mpePitchBend = (int)( buf[1] | (buf[2] << 7) );
-                voices[i].dx7_note->mpePitchBend = (int)( buf[1] | ( buf[2] << 7 ) );
-                break;
-            }
-        }
+    if ( msg->isController() )
+        applyMpeLayoutChange(mpe.processController(*msg));
+
+    if ( mpe.processExpression(*msg) ) {
+        updateMpeVoices(channel);
     }
     else {
         switch(cmd & 0xf0) {
@@ -64,7 +35,7 @@ void DexedAudioProcessor::processMidiMessage(const MidiMessage *msg) {
 
         case 0x90 :
             if (!synthTuningState->is_standard_tuning() || !buf[2] ||
-                !MTS_HasMaster(mtsClient) || !MTS_ShouldFilterNote(mtsClient, buf[1], channel - 1))
+                !MTS_HasMaster(mtsClient) || !MTS_ShouldFilterNote(mtsClient, buf[1], tuningChannel(channel) - 1))
                 keydown(channel, buf[1], buf[2]);
         return;
 
@@ -107,7 +78,7 @@ void DexedAudioProcessor::processMidiMessage(const MidiMessage *msg) {
                 case 123:
                     for (int note = 0; note < MAX_ACTIVE_NOTES; note++) {
                         if (voices[note].keydown)
-                            keyup(channel, voices[note].midi_note, 0);
+                            releaseVoice(note);
                     }
                     break;
                 default:

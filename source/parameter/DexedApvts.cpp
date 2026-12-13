@@ -168,6 +168,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout() {
     params.add(std::make_unique<ParameterDx>(IDs::pitchRangeDown, 48));
     params.add(std::make_unique<ParameterDx>(IDs::pitchStep, 12));
 
+    params.add(std::make_unique<AudioParameterBool>(IDs::mpeEnabled.parameter(), "MPE Enabled", false));
+    params.add(std::make_unique<AudioParameterInt>(IDs::mpeBendRange.parameter(), "MPE Pitch Bend Range", 0, 96, 48));
+
     return params;
 }
 

@@ -34,6 +34,7 @@
 #include "PluginData.h"
 #include "PluginFx.h"
 #include "midi/SysexComm.h"
+#include "midi/MpeState.h"
 #include "engine/EngineMkI.h"
 #include "engine/EngineOpl.h"
 #include "parameter/DexedApvts.h"
@@ -49,7 +50,6 @@ struct ProcessorVoice {
     bool live;
     int32_t keydown_seq;
 
-    int mpePitchBend;
     Dx7Note *dx7_note;
 };
 
@@ -90,6 +90,7 @@ class DexedAudioProcessor  : public AudioProcessor, public MidiInputCallback, pu
     bool sustain;
     bool monoMode;
     DexedMonoPriority monoPriority;
+    MpeState mpe;
     
     // Extra buffering for when GetSamples wants a buffer not a multiple of N
     float extra_buf[N];
@@ -114,6 +115,25 @@ class DexedAudioProcessor  : public AudioProcessor, public MidiInputCallback, pu
     void processMidiMessage(const MidiMessage *msg);
     void keydown(uint8_t chan, uint8_t pitch, uint8_t velo);
     void keyup(uint8_t, uint8_t pitch, uint8_t velo);
+
+    /**
+     * Handles the release of the key that is holding this voice.
+     */
+    void releaseVoice(int note);
+
+    /**
+     * Sends the MPE expression values of the channel to the voices it is holding.
+     */
+    void updateMpeVoices(int channel);
+    void applyMpeLayoutChange(MpeState::LayoutChange change);
+
+    /**
+     * Returns the channel to use for tuning lookups. 0 (unknown channel) if MPE is active since
+     * the channel is only used to separate the notes.
+     */
+    int tuningChannel(int channel) const {
+        return mpe.isActive() ? 0 : channel;
+    }
 
     /**
      * Returns the voice that must sound in mono mode among the keydown voices,
@@ -188,6 +208,7 @@ public :
     void processBlock (AudioSampleBuffer& buffer, MidiBuffer& midiMessages) override;
     void panic();
     void resetMonoMode();
+    void resetMpe();
     
     void copyToClipboard(int srcOp);
     void pasteOpFromClipboard(int destOp);
@@ -210,6 +231,7 @@ public :
 
     bool acceptsMidi() const override;
     bool producesMidi() const override;
+    bool supportsMPE() const override;
     double getTailLengthSeconds() const override;
 
     //==============================================================================

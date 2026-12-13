@@ -38,18 +38,25 @@ struct FmMod {
     bool eg = false;
 };
 
+// Modulation amounts resulting from all the controllers
+struct FmModAmount {
+    int amp = 0;
+    int pitch = 0;
+    int eg = 0;
+};
+
 class Controllers {
-    void applyMod(int cc, FmMod &mod) {
+    static void applyMod(int cc, const FmMod &mod, FmModAmount &amount) {
         float range = 0.01 * mod.range;
         int total = cc * range;
         if ( mod.amp )
-            amp_mod = max(amp_mod, total);
+            amount.amp = max(amount.amp, total);
         
         if ( mod.pitch )
-            pitch_mod = max(pitch_mod, total);
+            amount.pitch = max(amount.pitch, total);
         
         if ( mod.eg )
-            eg_mod = max(eg_mod, total);
+            amount.eg = max(amount.eg, total);
     }
     
 public:
@@ -58,9 +65,7 @@ public:
     int pitch_range_dn;
     int pitch_step;
 
-    int amp_mod;
-    int pitch_mod;
-    int eg_mod;
+    FmModAmount mod;
     
     int aftertouch_cc;
     int breath_cc;
@@ -74,34 +79,29 @@ public:
 
     bool transpose12AsScale = true;
 
-    // MPE configuration. FIXME - make this switchable
-    bool mpeEnabled = true;
-    int mpePitchBendRange = 24;
-    
     FmMod wheel;
     FmMod foot;
     FmMod breath;
     FmMod at;
     
-    Controllers() {
-        amp_mod = 0;
-        pitch_mod = 0;
-        eg_mod = 0;
+    // Modulation amounts for a note that has its own pressure and timbre (per-note
+    // expression). Pressure acts as aftertouch and timbre as the foot controller.
+    FmModAmount noteMod(int pressure, int timbre) const {
+        FmModAmount amount;
+        
+        applyMod(modwheel_cc, wheel, amount);
+        applyMod(breath_cc, breath, amount);
+        applyMod(max(foot_cc, timbre), foot, amount);
+        applyMod(max(aftertouch_cc, pressure), at, amount);
+        
+        if ( ! ((wheel.eg || foot.eg) || (breath.eg || at.eg)) )
+            amount.eg = 127;
+        
+        return amount;
     }
 
     void refresh() {
-        amp_mod = 0;
-        pitch_mod = 0;
-        eg_mod = 0;
-        
-        applyMod(modwheel_cc, wheel);
-        applyMod(breath_cc, breath);
-        applyMod(foot_cc, foot);
-        applyMod(aftertouch_cc, at);
-        
-        if ( ! ((wheel.eg || foot.eg) || (breath.eg || at.eg)) )
-            eg_mod = 127;
-        
+        mod = noteMod(0, 0);
     }
     
     FmCore *core;

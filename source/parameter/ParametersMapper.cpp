@@ -106,6 +106,14 @@ void DexedAudioProcessor::mapParameters() {
         });
     });
 
+    for (const auto &param : { IDs::mpeEnabled, IDs::mpeBendRange }) {
+        parameters.mapTo(param.name, [this](float newValue) {
+            command.push([](DexedAudioProcessor &proc) {
+                proc.resetMpe();
+            });
+        });
+    }
+
     // Modulation parameters - Wheel
     parameters.mapTo(IDs::modWheel.name, [this](float newValue) {
         controllers.wheel.range = static_cast<int>(newValue);
