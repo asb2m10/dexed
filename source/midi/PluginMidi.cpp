@@ -190,13 +190,20 @@ void DexedAudioProcessor::handleIncomingMidiMessage(MidiInput* source, const Mid
             return;
             }
 
-            uint8 offset = (buf[3] << 7) + buf[4];
+            // 0gggggpp: g is the parameter group (0 voice, 2 function), pp the parameter # high bits
+            int group = buf[3] >> 2;
+            int offset = ((buf[3] & 0x03) << 7) + buf[4];
             uint8 value = buf[5];
 
-            DXLOG("Parameter change message offset:%d value:%d", offset, value);
+            DXLOG("Parameter change message group:%d offset:%d value:%d", group, offset, value);
 
-            if ( offset > 155 ) {
-                DXLOG("parameter wrong offset size");
+            if ( group == 2 ) {
+                setDxFunctionParameter(offset, value);
+                return;
+            }
+
+            if ( group != 0 || offset > 155 ) {
+                DXLOG("parameter wrong group or offset size");
                 return;
             }
 

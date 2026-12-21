@@ -133,6 +133,11 @@ class DexedAudioProcessor  : public AudioProcessor, public MidiInputCallback, pu
      */
     void setDxParameter(int offset, uint8_t value);
 
+    /**
+     * Apply a DX7 function parameter change (sysex group 2, parameters 64-77).
+     */
+    void setDxFunctionParameter(int param, uint8_t value);
+
     void valueTreeChildAdded(ValueTree& parentTree, ValueTree& childWhichHasBeenAdded);
 public :
     DexedApvts parameters;
