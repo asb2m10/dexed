@@ -246,6 +246,44 @@ void DexedAudioProcessor::setDxParameter(int offset, uint8_t value) {
     setDxValue(offset, value);
 }
 
+void DexedAudioProcessor::setDxFunctionParameter(int param, uint8_t value) {
+    auto setParam = [this](const MetaParameterID &id, float displayValue) {
+        if ( juce::RangedAudioParameter *p = parameters.getParameter(id.name) ) {
+            p->beginChangeGesture();
+            p->setValueNotifyingHost(p->convertTo0to1(displayValue));
+            p->endChangeGesture();
+        }
+    };
+    // ASSIGN values: b0 pitch, b1 amp, b2 EG bias
+    auto setAssign = [&setParam, value](const MetaParameterID &pitch, const MetaParameterID &amp, const MetaParameterID &eg) {
+        setParam(pitch, value & 1);
+        setParam(amp, (value >> 1) & 1);
+        setParam(eg, (value >> 2) & 1);
+    };
+
+    switch (param) {
+        case 64: setParam(IDs::monoMode, value); break;
+        case 65: // the DX7 bend range is the same up and down
+            setParam(IDs::pitchRangeUp, value);
+            setParam(IDs::pitchRangeDown, value);
+            break;
+        case 66: setParam(IDs::pitchStep, value); break;
+        case 68: setParam(IDs::glissando, value); break;
+        case 69: setParam(IDs::portamentoTm, value); break;
+        case 70: setParam(IDs::modWheel, value); break;
+        case 71: setAssign(IDs::modWheelPitch, IDs::modWheelAmp, IDs::modWheelEgBias); break;
+        case 72: setParam(IDs::modFoot, value); break;
+        case 73: setAssign(IDs::modFootPitch, IDs::modFootAmp, IDs::modFootEgBias); break;
+        case 74: setParam(IDs::modBreath, value); break;
+        case 75: setAssign(IDs::modBreathPitch, IDs::modBreathAmp, IDs::modBreathEgBias); break;
+        case 76: setParam(IDs::modAftertouch, value); break;
+        case 77: setAssign(IDs::modAftertouchPitch, IDs::modAftertouchAmp, IDs::modAftertouchEgBias); break;
+        default:
+            // 67 (portamento mode) has no equivalent in Dexed
+            DXLOG("unsupported function parameter %d", param);
+    }
+}
+
 void DexedAudioProcessor::setDxValue(int offset, int v) {
     if (offset < 0)
         return;
