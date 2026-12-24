@@ -2,6 +2,7 @@
 #pragma once
 
 #include <juce_core/juce_core.h>
+#include <juce_events/juce_events.h>
 
 // CommandFifo.h
 // We want to send type-erased commands to the audio thread, but we also
@@ -27,6 +28,7 @@ public:
 
 template <typename Proc>
 class CommandFifo final {
+    juce::SpinLock writeLock;
 public:
     explicit CommandFifo(int size) : buffer((size_t)size), abstractFifo(size) {
     }
@@ -36,8 +38,9 @@ public:
 
     template <typename Item>
     void push(Item&& item) noexcept {
+        JUCE_ASSERT_MESSAGE_THREAD
         auto command = makeCommand(std::forward<Item>(item));
-
+        const juce::SpinLock::ScopedLockType lock(writeLock);
         abstractFifo.write(1).forEach([&](int index)
             {
                 buffer[size_t(index)] = std::move(command);

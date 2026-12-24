@@ -30,7 +30,8 @@ Dexed Forks
 Changelog
 ---------
 #### Version 1.2.0
-* Mono note priority
+* Configurable mono (low, high, last) note priority
+* Fix host automation crash on concurrent events
 
 #### Version 1.1.1
 * Better preset import from previous (1.0.x) version
