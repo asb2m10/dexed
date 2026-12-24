@@ -67,9 +67,10 @@ public:
 
     std::shared_ptr<TuningState> tuning_state_;
 
-    int mpePitchBend = 8192;
-    int mpePressure = 0;
-    int mpeTimbre = 0;
+    // Per-note expression, reset by init()
+    int32_t noteBend = 0;  // log frequency, Q24/octave
+    int notePressure = 0;  // 0-127
+    int noteTimbre = 0;    // 0-127
     
 private:
     bool initialised_;

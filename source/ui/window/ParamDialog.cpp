@@ -77,6 +77,12 @@ ParamDialog::ParamDialog (DexedApvts &apvts, DexedAudioProcessor &proc) : apvts_
     engineType->setBounds(160, 188, 168, 24);
     attachments_.attach(engineType.get());
 
+    monoPriority.reset(new juce::ComboBox(IDs::monoPriority.name));
+    addAndMakeVisible(monoPriority.get());
+    monoPriority->setJustificationType(juce::Justification::centredLeft);
+    monoPriority->setBounds(160, 282, 168, 24);
+    attachments_.attach(monoPriority.get());
+
     showKeyboard.reset (new LightedToggleButton ("showKeyboard"));
     addAndMakeVisible (showKeyboard.get());
     showKeyboard->setExplicitFocusOrder (4);
@@ -214,23 +220,20 @@ ParamDialog::ParamDialog (DexedApvts &apvts, DexedAudioProcessor &proc) : apvts_
     transposeScale->setWantsKeyboardFocus(true);
     attachments_.addAndAttach(std::move(transposeScale));
 
-    mpePBRange.reset (new juce::Slider ("mpePBRange"));
+    mpePBRange.reset (new juce::Slider (IDs::mpeBendRange.name));
     addAndMakeVisible (mpePBRange.get());
     mpePBRange->setExplicitFocusOrder (32);
-    mpePBRange->setRange (0, 96, 1);
     mpePBRange->setSliderStyle (juce::Slider::RotaryVerticalDrag);
     mpePBRange->setTextBoxStyle (juce::Slider::TextBoxLeft, false, 80, 20);
-    mpePBRange->addListener (this);
-
     mpePBRange->setBounds (616, 319, 72, 24);
+    attachments_.attach (mpePBRange.get());
 
-    mpeEnabled.reset (new LightedToggleButton ("mpeEnabled"));
+    mpeEnabled.reset (new LightedToggleButton (IDs::mpeEnabled.name));
     addAndMakeVisible (mpeEnabled.get());
     mpeEnabled->setExplicitFocusOrder (31);
     mpeEnabled->setButtonText (juce::String());
-    mpeEnabled->addListener (this);
-
     mpeEnabled->setBounds (456, 320, 48, 30);
+    attachments_.attach (mpeEnabled.get());
 
     transposeHelp.reset (new juce::ImageButton ("new button"));
     addAndMakeVisible (transposeHelp.get());
@@ -326,6 +329,7 @@ ParamDialog::ParamDialog (DexedApvts &apvts, DexedAudioProcessor &proc) : apvts_
     sysexIn->setTitle("Sysex Input");
     sysexChl->setTitle("Sysex Channel");
     engineType->setTitle("Engine Resolution");
+    monoPriority->setTitle("Mono Note Priority");
     showKeyboard->setTitle("Show Keyboard");
     sclButton->setTitle("Scale Button");
     kbmButton->setTitle("Keyboard Mapping Button");
@@ -344,6 +348,7 @@ ParamDialog::ParamDialog (DexedApvts &apvts, DexedAudioProcessor &proc) : apvts_
     sysexIn->setWantsKeyboardFocus(true);
     sysexChl->setWantsKeyboardFocus(true);
     engineType->setWantsKeyboardFocus(true);
+    monoPriority->setWantsKeyboardFocus(true);
     showKeyboard->setWantsKeyboardFocus(true);
     sclButton->setWantsKeyboardFocus(true);
     kbmButton->setWantsKeyboardFocus(true);
@@ -372,6 +377,7 @@ ParamDialog::~ParamDialog() {
     sysexIn = nullptr;
     sysexChl = nullptr;
     engineType = nullptr;
+    monoPriority = nullptr;
     showKeyboard = nullptr;
     sclButton = nullptr;
     kbmButton = nullptr;
@@ -421,6 +427,16 @@ void ParamDialog::paint (juce::Graphics& g) {
     } {
         int x = 20, y = 319, width = 245, height = 23;
         juce::String text (TRANS ("DX7 Channel"));
+        juce::Colour fillColour = juce::Colours::white;
+        //[UserPaintCustomArguments] Customize the painting arguments here..
+        //[/UserPaintCustomArguments]
+        g.setColour (fillColour);
+        g.setFont (font);
+        g.drawText (text, x, y, width, height,
+                    juce::Justification::centredLeft, true);
+    } {
+        int x = 20, y = 282, width = 140, height = 23;
+        juce::String text (TRANS ("Mono Priority"));
         juce::Colour fillColour = juce::Colours::white;
         //[UserPaintCustomArguments] Customize the painting arguments here..
         //[/UserPaintCustomArguments]
@@ -777,10 +793,6 @@ void ParamDialog::buttonClicked (juce::Button* buttonThatWasClicked) {
         handled = true;
         //[/UserButtonCode_resetTuningButton]
     }
-    else if (buttonThatWasClicked == mpeEnabled.get()) {
-        //[UserButtonCode_mpeEnabled] -- add your button handler code here..
-        //[/UserButtonCode_mpeEnabled]
-    }
     else if (buttonThatWasClicked == transposeHelp.get()) {
         //[UserButtonCode_transposeHelp] -- add your button handler code here..
         auto te = new TextEditor();
@@ -844,9 +856,6 @@ void ParamDialog::setDialogValues(Controllers &c, SysexComm &mgr, bool showKey, 
 
     // Modulation components (whl, ft, br, at) are synced via parameter attachments
 
-    mpeEnabled->setToggleState(c.mpeEnabled, dontSendNotification);
-    mpePBRange->setValue(c.mpePitchBendRange, dontSendNotification);
-
     // TODO: fix for JUCE 8 migration
     // StringArray inputs = MidiInput::getDevices();
     // int idx = inputs.indexOf(mgr.getInput());
@@ -877,9 +886,6 @@ bool ParamDialog::getDialogValues(Controllers &c, SysexComm &mgr, bool *showKey,
     bool ret = true;
 
     // Modulation components (whl, ft, br, at) are synced via parameter attachments
-
-    c.mpeEnabled = mpeEnabled->getToggleState();
-    c.mpePitchBendRange = mpePBRange->getValue();
 
     c.refresh();
 
@@ -942,7 +948,8 @@ static juce::StringArray dialogParamIds() {
         IDs::modFoot.name,         IDs::modFootPitch.name,    IDs::modFootAmp.name,    IDs::modFootEgBias.name,
         IDs::modBreath.name,       IDs::modBreathPitch.name,  IDs::modBreathAmp.name,  IDs::modBreathEgBias.name,
         IDs::modAftertouch.name,   IDs::modAftertouchPitch.name, IDs::modAftertouchAmp.name, IDs::modAftertouchEgBias.name,
-        IDs::engineType.name
+        IDs::engineType.name,      IDs::monoPriority.name,
+        IDs::mpeEnabled.name,      IDs::mpeBendRange.name
     };
 }
 
@@ -1038,6 +1045,9 @@ BEGIN_JUCER_METADATA
     <TEXT pos="20 190 276 23" fill="solid: ffffffff" hasStroke="0" text="Engine Resolution"
           fontname="Default font" fontsize="15.0" kerning="0.0" bold="0"
           italic="0" justification="33"/>
+    <TEXT pos="20 282 140 23" fill="solid: ffffffff" hasStroke="0" text="Mono Priority"
+          fontname="Default font" fontsize="15.0" kerning="0.0" bold="0"
+          italic="0" justification="33"/>
     <RECT pos="22 174 306 1" fill="solid: ff000000" hasStroke="0"/>
     <RECT pos="22 227 306 1" fill="solid: ff000000" hasStroke="0"/>
     <TEXT pos="20 96 276 23" fill="solid: ffffffff" hasStroke="0" text="Show Keyboard"
@@ -1122,6 +1132,10 @@ BEGIN_JUCER_METADATA
   <COMBOBOX name="new combo box" id="4087ff978c3d9e8d" memberName="engineReso"
             virtualName="" explicitFocusOrder="6" pos="160 188 168 24" editable="0"
             layout="33" items="Modern (24-bit)&#10;Mark I&#10;OPL Series"
+            textWhenNonSelected="" textWhenNoItems="(no choices)"/>
+  <COMBOBOX name="monoPriority" id="5c1f0a9e2b7d4e31" memberName="monoPriority"
+            virtualName="" explicitFocusOrder="8" pos="160 282 168 24" editable="0"
+            layout="33" items="Low note&#10;High note&#10;Last note"
             textWhenNonSelected="" textWhenNoItems="(no choices)"/>
   <TOGGLEBUTTON name="showKeyboard" id="c963d2cb8e49ffd7" memberName="showKeyboard"
                 virtualName="LightedToggleButton" explicitFocusOrder="4" pos="264 96 56 24"

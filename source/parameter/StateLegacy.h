@@ -145,6 +145,9 @@ void setStateInformation10(DexedAudioProcessor* proc, XmlElement* root) {
     int oldPortamento = root->getIntAttribute("portamento", 0);
     setApvtsParam(apvts, IDs::portamentoTm.name, oldPortamento * 99.0f / 127.0f);
 
+    setApvtsParamBool(apvts, IDs::mpeEnabled.name, root->getIntAttribute("mpeEnabled", 0) != 0);
+    setApvtsParam(apvts, IDs::mpeBendRange.name, (float) juce::jlimit(0, 96, root->getIntAttribute("mpePitchBendRange", 24)));
+
     setLegacyMod(apvts, root->getStringAttribute("wheelMod"), IDs::modWheel.name, IDs::modWheelPitch.name,
                  IDs::modWheelAmp.name, IDs::modWheelEgBias.name);
     setLegacyMod(apvts, root->getStringAttribute("footMod"), IDs::modFoot.name, IDs::modFootPitch.name,

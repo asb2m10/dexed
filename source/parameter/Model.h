@@ -45,6 +45,7 @@ namespace IDs {
 
             DECLARE_META(output)
             DECLARE_META(monoMode)
+            DECLARE_META(monoPriority)
             DECLARE_META(masterTuneAdj)
             DECLARE_META(cutoff)
             DECLARE_META(resonance)
@@ -80,6 +81,9 @@ namespace IDs {
             DECLARE_META(pitchRangeUp)
             DECLARE_META(pitchRangeDown)
             DECLARE_META(pitchStep)
+
+            DECLARE_META(mpeEnabled)
+            DECLARE_META(mpeBendRange)
 
         DECLARE_ID(profile)
             DECLARE_ID(midiCCMappings)
