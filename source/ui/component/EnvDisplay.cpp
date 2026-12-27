@@ -155,83 +155,72 @@ void EnvDisplay::mouseDown(const MouseEvent &e) {
         onModeChanged(adsrMode);
 }
 
+// Maps a segment duration (seconds) to a display weight. A log scale keeps
+// both fast and slow rates distinguishable in the small graph.
+static double timeWeight(double seconds) {
+    return std::log1p(seconds * 20.0);
+}
+
 void EnvDisplay::paint(Graphics &g) {
-    int h = getHeight();
+    const float h = (float) getHeight();
+    const float width = (float) getWidth();
 
-    double d[4];
-    double keyoff = 0.0;
-    double release = 0.0;
-    d[0] = getDuration(rates[0], levels[3], levels[0]);
-    d[1] = getDuration(rates[1], levels[0], levels[1]);
-    d[2] = getDuration(rates[2], levels[1], levels[2]);
+    // segments: 0..2 = attack/decay (L4->L1->L2->L3), 3 = release (L3->L4)
+    const int from[4] = { levels[3], levels[0], levels[1], levels[2] };
+    const int to[4]   = { levels[0], levels[1], levels[2], levels[3] };
 
-    double ko = 0.0;
-    for(int j=0; j<3; ++j)
-        ko += d[j];
-    if (ko>keyoff)
-        keyoff=ko;
-
-    d[3] = getDuration(rates[3], levels[2], levels[3]);
-    if ( d[3]>release ) {
-        release = d[3];
+    float segW[4];
+    double totalWeight = 0.0;
+    for (int i = 0; i < 4; i++) {
+        segW[i] = (float) timeWeight(getDuration(rates[i], from[i], to[i]));
+        totalWeight += segW[i];
     }
-    keyoff += 10.0;
-    double w = getWidth() / (keyoff + release);
+
+    // sustain gets a fixed share of the width, segments share the rest
+    const float sustainW = width * 0.2f;
+    const float avail = width - sustainW;
+    const float minSegW = 2.0f;
+    float sum = 0.0f;
+    for (int i = 0; i < 4; i++) {
+        segW[i] = totalWeight > 0.0 ? (float) (segW[i] / totalWeight * avail) : 0.0f;
+        // a level change always takes some time: never draw it as a vertical line
+        if (from[i] != to[i])
+            segW[i] = jmax(segW[i], minSegW);
+        sum += segW[i];
+    }
+    if (sum > avail) {
+        for (int i = 0; i < 4; i++)
+            segW[i] *= avail / sum;
+    }
+
+    auto levelY = [h](int level) { return h - h / 99.0f * level; };
+
+    const float x1 = segW[0];
+    const float x2 = x1 + segW[1];
+    const float x3 = x2 + segW[2];
+    const float keyoffX = x3 + sustainW;
+    const float x5 = keyoffX + segW[3];
 
     g.setColour(Colour(0xF0000000));
-    g.fillRoundedRectangle (keyoff*w, 0.0f, (float) getWidth(), (float) getHeight(), 1.0f);
+    g.fillRoundedRectangle(keyoffX, 0.0f, width - keyoffX, h, 1.0f);
     g.setColour(Colours::white);
 
-    int x, y;
+    const float px[6] = { 0.0f, x1, x2, x3, keyoffX, x5 };
+    const float py[6] = { levelY(levels[3]), levelY(levels[0]), levelY(levels[1]),
+                          levelY(levels[2]), levelY(levels[2]), levelY(levels[3]) };
 
     Path p;
-    p.startNewSubPath(0, 32);
+    p.startNewSubPath(0, h);
+    for (int i = 0; i < 6; i++)
+        p.lineTo(px[i], py[i]);
+    p.lineTo(x5, h);
+    p.closeSubPath();
 
-    // 0
-    x = 0;
-    y = h - h / 99.0 * levels[3];
-    p.lineTo(x, y);
-    if ( vPos == 0 || vPos == 1 ) {
-        g.fillEllipse(x-2, y-2, 4, 4);
+    // markers for the current envelope stage
+    for (int i = 0; i < 5; i++) {
+        if (vPos == i || (i < 4 && vPos == i + 1))
+            g.fillEllipse(px[i] - 2, py[i] - 2, 4, 4);
     }
-
-    // 1
-    x = d[0]*w;
-    y = h - h / 99.0 * levels[0];
-    p.lineTo( x, y );
-    if ( vPos == 1 || vPos == 2 ) {
-        g.fillEllipse(x-2, y-2, 4, 4);
-    }
-
-    // 2
-    x = (d[0]+d[1])*w;
-    y = h - h / 99.0 * levels[1];
-    p.lineTo( x, y );
-    if ( vPos == 2 || vPos == 3 ) {
-        g.fillEllipse(x-2, y-2, 4, 4);
-    }
-
-    // 3
-    x = (d[0]+d[1]+d[2])*w;
-    y = h - h / 99.0 * levels[2];
-    p.lineTo( x, y );
-    if ( vPos == 3 || vPos == 4) {
-        g.fillEllipse(x-2, y-2, 4, 4);
-    }
-
-    // 4
-    x = keyoff*w;
-    y = h - h / 99.0 * levels[2];
-    p.lineTo( x, y );
-    if ( vPos == 4 ) {
-        g.fillEllipse(x-2, y-2, 4, 4);
-    }
-
-    // 5
-    p.lineTo( (d[0]+d[1]+d[2]+keyoff+d[3])*w, h - h / 99.0 * levels[3] );
-
-    p.lineTo(96,32);
-    p.lineTo(0, 32);
 
     g.setColour(DXLookNFeel::fillColour);
     g.fillPath(p);
@@ -280,10 +269,10 @@ void PitchEnvDisplay::paint(Graphics &g) {
         total = 4;
     }
 
-    float ratio =  96 / total;
+    float ratio = getWidth() / total;
 
     juce::Path p;
-    p.startNewSubPath(0, 32);
+    p.startNewSubPath(0, getHeight());
 
     int x = 0;
     int y = 25 - (pitchenv_tab[levels[3]] + 128) / 10;
@@ -309,8 +298,8 @@ void PitchEnvDisplay::paint(Graphics &g) {
         dy = y;
     }
 
-    p.lineTo(96,32);
-    p.lineTo(0, 32);
+    p.lineTo(getWidth(), getHeight());
+    p.lineTo(0, getHeight());
     g.setColour(DXLookNFeel::fillColour);
     g.fillPath(p);
 
