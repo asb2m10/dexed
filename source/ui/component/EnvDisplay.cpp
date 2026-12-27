@@ -136,6 +136,25 @@ EnvDisplay::EnvDisplay(DexedApvts &apvts, int op) {
     }
 }
 
+Rectangle<int> EnvDisplay::modeBounds() const {
+    return Rectangle<int>(getWidth() - 31, 1, 30, 12);
+}
+
+void EnvDisplay::setAdsrMode(bool mode) {
+    if ( adsrMode == mode )
+        return;
+    adsrMode = mode;
+    repaint();
+}
+
+void EnvDisplay::mouseDown(const MouseEvent &e) {
+    if ( ! modeBounds().contains(e.getPosition()) )
+        return;
+    setAdsrMode(! adsrMode);
+    if ( onModeChanged )
+        onModeChanged(adsrMode);
+}
+
 void EnvDisplay::paint(Graphics &g) {
     int h = getHeight();
 
@@ -220,7 +239,17 @@ void EnvDisplay::paint(Graphics &g) {
     g.setColour(Colour(0xFFFFFFFF));
     String len;
     len << ((int) vPos);
-    g.drawText(len, 5, 1, 72, 14, Justification::left, true);
+    g.drawText(len, 5, 1, 40, 14, Justification::left, true);
+
+    // small text box to switch between EG and ADSR mode
+    auto mb = modeBounds();
+    g.setColour(Colour(0xFF000000));
+    g.fillRoundedRectangle(mb.toFloat(), 2.0f);
+    g.setColour(adsrMode ? DXLookNFeel::fillColour.brighter(0.4f) : Colours::white.withAlpha(0.6f));
+    g.drawRoundedRectangle(mb.toFloat().reduced(0.5f), 2.0f, 1.0f);
+    g.setColour(Colours::white);
+    g.setFont(Font(FontOptions().withHeight(10.0f)));
+    g.drawText(adsrMode ? "ADSR" : "EG", mb, Justification::centred, false);
 }
 
 PitchEnvDisplay::PitchEnvDisplay(DexedApvts &apvts) {

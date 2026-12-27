@@ -16,6 +16,7 @@ public:
     void updateEnvPos(char pos);
     void mouseDown(const MouseEvent& e) override;
     void toggleOpSwitch();
+    void setAdsrMode(bool mode);
 
     void paint (juce::Graphics& g) override;
     void resized() override;
@@ -27,6 +28,11 @@ private:
     String opNum;
     Image light;
     Image background;
+
+    bool adsrMode = false;
+    // EG sliders owned by the binder; kept to enable/disable them in ADSR mode
+    juce::Slider *egLevelSliders[4] = {};
+    juce::Slider *egRateSliders[4] = {};
 
     std::unique_ptr<EnvDisplay> envDisplay;
     std::unique_ptr<ToggleButton> opSwitch;
