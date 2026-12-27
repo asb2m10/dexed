@@ -30,6 +30,7 @@
 class AlgoDisplay : public juce::Component {
     CachedParameter<int> algoValue;
     CachedParameter<bool> opSwitch[6];
+    juce::Rectangle<int> opBounds[6];
 
     void displayOp(juce::Graphics &g, char id, int x, int y, char link, char fb);
 public:
@@ -48,4 +49,5 @@ public:
     }
 
     void paint(juce::Graphics &g) override;
+    void mouseDown(const juce::MouseEvent &event) override;
 };

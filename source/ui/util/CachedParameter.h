@@ -34,6 +34,15 @@ public:
    }
 
     /**
+     * Sets the parameter value (denormalised) as a complete gesture, notifying the host.
+     * Must be called from the message thread.
+     */
+    void setValue(Type newValue) {
+        if ( attachment != nullptr )
+            attachment->setValueAsCompleteGesture(static_cast<float>(newValue));
+    }
+
+    /**
      * Add a callback to be called when the parameter value changes.
      */
     std::function<void()> callback = []() {};
