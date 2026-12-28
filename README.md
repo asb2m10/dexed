@@ -30,8 +30,12 @@ Dexed Forks
 Changelog
 ---------
 #### Version 1.2.0
+* DX7 ADSR envelope mode (edit EG levels like an ADSR synth)
+* Enable/disable operators by cliking on them in the operator display
 * Configurable mono (low, high, last) note priority
+* Re-enable MPE support
 * Fix host automation crash on concurrent events
+* Fix EG level display accuracy
 
 #### Version 1.1.1
 * Better preset import from previous (1.0.x) version

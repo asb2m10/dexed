@@ -2,6 +2,7 @@
 
 #include "JuceHeader.h"
 #include "PluginProcessor.h"
+#include "component/DXComponents.h"
 #include "component/VUMeter.h"
 #include "component/EnvDisplay.h"
 #include "util/AudioComponentContainer.h"
@@ -30,10 +31,8 @@ private:
     Image background;
 
     bool adsrMode = false;
-    // EG sliders owned by the binder; kept to enable/disable them in ADSR mode
-    juce::Slider *egLevelSliders[4] = {};
-    juce::Slider *egRateSliders[4] = {};
-
+    std::unique_ptr<DXSlider> egLevelSliders[4];
+    std::unique_ptr<DXSlider> egRateSliders[4];
     std::unique_ptr<EnvDisplay> envDisplay;
     std::unique_ptr<ToggleButton> opSwitch;
     std::unique_ptr<ToggleButton> opMode;

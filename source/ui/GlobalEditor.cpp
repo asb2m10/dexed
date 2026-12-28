@@ -119,61 +119,69 @@ GlobalEditor::GlobalEditor(DexedAudioProcessor &processor, juce::Component *pare
     lfoDelay->setBounds(603, 50, 34, 34);
     binder->addAndAttach(std::move(lfoDelay));
 
-    auto pitchRate1 = std::make_unique<DXSlider>(IDs::pitchEgRate.idx(0).name);
-    pitchRate1->setExplicitFocusOrder(23);
-    pitchRate1->setSliderStyle(juce::Slider::RotaryVerticalDrag);
-    pitchRate1->setTextBoxStyle(juce::Slider::NoTextBox, false, 80, 20);
-    pitchRate1->setBounds(739, 96, 34, 34);
-    binder->addAndAttach(std::move(pitchRate1));
+    pitchRateSliders[0] = std::make_unique<DXSlider>(IDs::pitchEgRate.idx(0).name);
+    pitchRateSliders[0]->setExplicitFocusOrder(23);
+    pitchRateSliders[0]->setSliderStyle(juce::Slider::RotaryVerticalDrag);
+    pitchRateSliders[0]->setTextBoxStyle(juce::Slider::NoTextBox, false, 80, 20);
+    pitchRateSliders[0]->setBounds(739, 96, 34, 34);
+    addAndMakeVisible(pitchRateSliders[0].get());
+    binder->attach(pitchRateSliders[0].get());
 
-    auto pitchRate2 = std::make_unique<DXSlider>(IDs::pitchEgRate.idx(1).name);
-    pitchRate2->setExplicitFocusOrder(24);
-    pitchRate2->setSliderStyle(juce::Slider::RotaryVerticalDrag);
-    pitchRate2->setTextBoxStyle(juce::Slider::NoTextBox, false, 80, 20);
-    pitchRate2->setBounds(767, 96, 34, 34);
-    binder->addAndAttach(std::move(pitchRate2));
+    pitchRateSliders[1] = std::make_unique<DXSlider>(IDs::pitchEgRate.idx(1).name);
+    pitchRateSliders[1]->setExplicitFocusOrder(24);
+    pitchRateSliders[1]->setSliderStyle(juce::Slider::RotaryVerticalDrag);
+    pitchRateSliders[1]->setTextBoxStyle(juce::Slider::NoTextBox, false, 80, 20);
+    pitchRateSliders[1]->setBounds(767, 96, 34, 34);
+    addAndMakeVisible(pitchRateSliders[1].get());
+    binder->attach(pitchRateSliders[1].get());
 
-    auto pitchRate3 = std::make_unique<DXSlider>(IDs::pitchEgRate.idx(2).name);
-    pitchRate3->setExplicitFocusOrder(26);
-    pitchRate3->setSliderStyle(juce::Slider::RotaryVerticalDrag);
-    pitchRate3->setTextBoxStyle(juce::Slider::NoTextBox, false, 80, 20);
-    pitchRate3->setBounds(795, 96, 35, 34);
-    binder->addAndAttach(std::move(pitchRate3));
+    pitchRateSliders[2] = std::make_unique<DXSlider>(IDs::pitchEgRate.idx(2).name);
+    pitchRateSliders[2]->setExplicitFocusOrder(26);
+    pitchRateSliders[2]->setSliderStyle(juce::Slider::RotaryVerticalDrag);
+    pitchRateSliders[2]->setTextBoxStyle(juce::Slider::NoTextBox, false, 80, 20);
+    pitchRateSliders[2]->setBounds(795, 96, 35, 34);
+    addAndMakeVisible(pitchRateSliders[2].get());
+    binder->attach(pitchRateSliders[2].get());
 
-    auto pitchRate4 = std::make_unique<DXSlider>(IDs::pitchEgRate.idx(3).name);
-    pitchRate4->setExplicitFocusOrder(28);
-    pitchRate4->setSliderStyle(juce::Slider::RotaryVerticalDrag);
-    pitchRate4->setTextBoxStyle(juce::Slider::NoTextBox, false, 80, 20);
-    pitchRate4->setBounds(823, 96, 34, 34);
-    binder->addAndAttach(std::move(pitchRate4));
+    pitchRateSliders[3] = std::make_unique<DXSlider>(IDs::pitchEgRate.idx(3).name);
+    pitchRateSliders[3]->setExplicitFocusOrder(28);
+    pitchRateSliders[3]->setSliderStyle(juce::Slider::RotaryVerticalDrag);
+    pitchRateSliders[3]->setTextBoxStyle(juce::Slider::NoTextBox, false, 80, 20);
+    pitchRateSliders[3]->setBounds(823, 96, 34, 34);
+    addAndMakeVisible(pitchRateSliders[3].get());
+    binder->attach(pitchRateSliders[3].get());
 
-    auto pitchLevel1 = std::make_unique<DXSlider>(IDs::pitchEgLevel.idx(0).name);
-    pitchLevel1->setExplicitFocusOrder(21);
-    pitchLevel1->setSliderStyle(juce::Slider::RotaryVerticalDrag);
-    pitchLevel1->setTextBoxStyle(juce::Slider::NoTextBox, false, 80, 20);
-    pitchLevel1->setBounds(739, 57, 34, 34);
-    binder->addAndAttach(std::move(pitchLevel1));
+    pitchLevelSliders[0] = std::make_unique<DXSlider>(IDs::pitchEgLevel.idx(0).name);
+    pitchLevelSliders[0]->setExplicitFocusOrder(21);
+    pitchLevelSliders[0]->setSliderStyle(juce::Slider::RotaryVerticalDrag);
+    pitchLevelSliders[0]->setTextBoxStyle(juce::Slider::NoTextBox, false, 80, 20);
+    pitchLevelSliders[0]->setBounds(739, 57, 34, 34);
+    addAndMakeVisible(pitchLevelSliders[0].get());
+    binder->attach(pitchLevelSliders[0].get());
 
-    auto pitchLevel2 = std::make_unique<DXSlider>(IDs::pitchEgLevel.idx(1).name);
-    pitchLevel2->setExplicitFocusOrder(23);
-    pitchLevel2->setSliderStyle(juce::Slider::RotaryVerticalDrag);
-    pitchLevel2->setTextBoxStyle(juce::Slider::NoTextBox, false, 80, 20);
-    pitchLevel2->setBounds(767, 57, 34, 34);
-    binder->addAndAttach(std::move(pitchLevel2));
+    pitchLevelSliders[1] = std::make_unique<DXSlider>(IDs::pitchEgLevel.idx(1).name);
+    pitchLevelSliders[1]->setExplicitFocusOrder(23);
+    pitchLevelSliders[1]->setSliderStyle(juce::Slider::RotaryVerticalDrag);
+    pitchLevelSliders[1]->setTextBoxStyle(juce::Slider::NoTextBox, false, 80, 20);
+    pitchLevelSliders[1]->setBounds(767, 57, 34, 34);
+    addAndMakeVisible(pitchLevelSliders[1].get());
+    binder->attach(pitchLevelSliders[1].get());
 
-    auto pitchLevel3 = std::make_unique<DXSlider>(IDs::pitchEgLevel.idx(2).name);
-    pitchLevel3->setExplicitFocusOrder(25);
-    pitchLevel3->setSliderStyle(juce::Slider::RotaryVerticalDrag);
-    pitchLevel3->setTextBoxStyle(juce::Slider::NoTextBox, false, 80, 20);
-    pitchLevel3->setBounds(795, 56, 34, 34);
-    binder->addAndAttach(std::move(pitchLevel3));
+    pitchLevelSliders[2] = std::make_unique<DXSlider>(IDs::pitchEgLevel.idx(2).name);
+    pitchLevelSliders[2]->setExplicitFocusOrder(25);
+    pitchLevelSliders[2]->setSliderStyle(juce::Slider::RotaryVerticalDrag);
+    pitchLevelSliders[2]->setTextBoxStyle(juce::Slider::NoTextBox, false, 80, 20);
+    pitchLevelSliders[2]->setBounds(795, 56, 34, 34);
+    addAndMakeVisible(pitchLevelSliders[2].get());
+    binder->attach(pitchLevelSliders[2].get());
 
-    auto pitchLevel4 = std::make_unique<DXSlider>(IDs::pitchEgLevel.idx(3).name);
-    pitchLevel4->setExplicitFocusOrder(27);
-    pitchLevel4->setSliderStyle(juce::Slider::RotaryVerticalDrag);
-    pitchLevel4->setTextBoxStyle(juce::Slider::NoTextBox, false, 80, 20);
-    pitchLevel4->setBounds(823, 56, 34, 34);
-    binder->addAndAttach(std::move(pitchLevel4));
+    pitchLevelSliders[3] = std::make_unique<DXSlider>(IDs::pitchEgLevel.idx(3).name);
+    pitchLevelSliders[3]->setExplicitFocusOrder(27);
+    pitchLevelSliders[3]->setSliderStyle(juce::Slider::RotaryVerticalDrag);
+    pitchLevelSliders[3]->setTextBoxStyle(juce::Slider::NoTextBox, false, 80, 20);
+    pitchLevelSliders[3]->setBounds(823, 56, 34, 34);
+    addAndMakeVisible(pitchLevelSliders[3].get());
+    binder->attach(pitchLevelSliders[3].get());
 
     auto cutoff = std::make_unique<DXSlider>(IDs::cutoff.name);
     cutoff->setExplicitFocusOrder(6);
@@ -262,6 +270,13 @@ GlobalEditor::GlobalEditor(DexedAudioProcessor &processor, juce::Component *pare
     pitchEnvDisplay.reset(new PitchEnvDisplay(processor.parameters));
     addAndMakeVisible(pitchEnvDisplay.get());
     pitchEnvDisplay->setBounds(751, 10, 93, 30);
+    pitchEnvDisplay->onModeChanged = [this](bool adsr) { setPitchAdsrMode(adsr); };
+
+    // in ADSR mode level 2 follows level 1 (the peak)
+    pitchLevelSliders[0]->onValueChange = [this] {
+        if ( pitchAdsrMode )
+            pitchLevelSliders[1]->setValue(pitchLevelSliders[0]->getValue(), juce::sendNotificationSync);
+    };
 
     observer = std::make_unique<ParameterObserver>(parent, processor.parameters);
     addAndMakeVisible(observer.get());
@@ -364,12 +379,45 @@ void GlobalEditor::paint(juce::Graphics& g) {
     g.drawImage(imageLight, 300, 70, 14, 14, 0, monoMode->getToggleState() ? 28 : 0, 28, 28);
     g.drawImage(imageLight, 619, 102, 14, 14, 0, lfoSync->getToggleState() ? 28 : 0, 28, 28);
     g.drawImage(imageLight, 705, 102, 14, 14, 0, oscSync->getToggleState() ? 28 : 0, 28, 28);
+
+    if ( pitchAdsrMode ) {
+        // replace the 1-4 column numbers: upper knob (level) / lower knob (rate)
+        g.setColour(Colours::black.withAlpha(0.85f));
+        g.fillRoundedRectangle(743, 86, 108, 13, 3);
+        g.setColour(Colours::white);
+        g.setFont(juce::Font(juce::FontOptions().withHeight(11.0f)));
+        g.drawText("P/A", 742, 86, 28, 13, Justification::centred, false);
+        g.drawText("S/D", 798, 86, 28, 13, Justification::centred, false);
+        g.drawText("R", 826, 86, 28, 13, Justification::centred, false);
+    }
 }
 
 void GlobalEditor::resized() {
 }
 
 void GlobalEditor::updateDisplay() {
+    // the ADSR mode is not part of the plugin state: leave it when a program is loaded
+    if ( pitchAdsrMode ) {
+        setPitchAdsrMode(false);
+        pitchEnvDisplay->setAdsrMode(false);
+    }
+    repaint();
+}
+
+void GlobalEditor::setPitchAdsrMode(bool mode) {
+    pitchAdsrMode = mode;
+
+    // P = level 1 (peak), A = rate 1, S = level 3, D = rate 3, R = rate 4.
+    // Stage 2 is neutralized (L2 follows L1, R2 = 99) and L4 = 50 (no pitch shift),
+    // so the pitch starts and ends at the played note.
+    if ( mode ) {
+        pitchLevelSliders[1]->setValue(pitchLevelSliders[0]->getValue(), juce::sendNotificationSync);
+        pitchRateSliders[1]->setValue(99, juce::sendNotificationSync);
+        pitchLevelSliders[3]->setValue(50, juce::sendNotificationSync);
+    }
+    pitchLevelSliders[1]->setEnabled(!mode);
+    pitchRateSliders[1]->setEnabled(!mode);
+    pitchLevelSliders[3]->setEnabled(!mode);
     repaint();
 }
 

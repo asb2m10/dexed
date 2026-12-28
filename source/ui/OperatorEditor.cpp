@@ -56,49 +56,25 @@ OperatorEditor::OperatorEditor(DexedAudioProcessor &processor, int num) : proces
     setTitle("Operator " + opNum);
     setFocusContainerType(FocusContainerType::focusContainer);
 
-    std::unique_ptr<DXSlider> eglevel[4];
-    std::unique_ptr<DXSlider> egrate[4];
     for (int i=0; i<4; i++) {
-        eglevel[i] = std::make_unique<DXSlider>(IDs::egLevel.op(num).idx(i).name);
-        egrate[i] = std::make_unique<DXSlider>(IDs::egRate.op(num).idx(i).name);
-        eglevel[i]->setSliderStyle(juce::Slider::RotaryVerticalDrag);
-        eglevel[i]->setTextBoxStyle(juce::Slider::NoTextBox, false, 80, 20);
-        egrate[i]->setSliderStyle(juce::Slider::RotaryVerticalDrag);
-        egrate[i]->setTextBoxStyle(juce::Slider::NoTextBox, false, 80, 20);
-    }
+        const int x = 5 + 28 * i;
 
-    eglevel[0]->setExplicitFocusOrder(4);
-    eglevel[0]->setBounds(5, 128, 34, 34);
-    egLevelSliders[0] = eglevel[0].get();
-    binder->addAndAttach(std::move(eglevel[0]));
-    eglevel[1]->setExplicitFocusOrder(6);
-    eglevel[1]->setBounds(33, 128, 34, 34);
-    egLevelSliders[1] = eglevel[1].get();
-    binder->addAndAttach(std::move(eglevel[1]));
-    eglevel[2]->setExplicitFocusOrder(8);
-    eglevel[2]->setBounds(61, 128, 34, 34);
-    egLevelSliders[2] = eglevel[2].get();
-    binder->addAndAttach(std::move(eglevel[2]));
-    eglevel[3]->setExplicitFocusOrder(10);
-    eglevel[3]->setBounds(89, 128, 34, 34);
-    egLevelSliders[3] = eglevel[3].get();
-    binder->addAndAttach(std::move(eglevel[3]));
-    egrate[0]->setExplicitFocusOrder(5);
-    egrate[0]->setBounds(5, 169, 34, 34);
-    egRateSliders[0] = egrate[0].get();
-    binder->addAndAttach(std::move(egrate[0]));
-    egrate[1]->setExplicitFocusOrder(7);
-    egrate[1]->setBounds(33, 169, 34, 34);
-    egRateSliders[1] = egrate[1].get();
-    binder->addAndAttach(std::move(egrate[1]));
-    egrate[2]->setExplicitFocusOrder(9);
-    egrate[2]->setBounds(61, 169, 34, 34);
-    egRateSliders[2] = egrate[2].get();
-    binder->addAndAttach(std::move(egrate[2]));
-    egrate[3]->setExplicitFocusOrder(11);
-    egrate[3]->setBounds(89, 169, 34, 34);
-    egRateSliders[3] = egrate[3].get();
-    binder->addAndAttach(std::move(egrate[3]));
+        egLevelSliders[i] = std::make_unique<DXSlider>(IDs::egLevel.op(num).idx(i).name);
+        egLevelSliders[i]->setSliderStyle(juce::Slider::RotaryVerticalDrag);
+        egLevelSliders[i]->setTextBoxStyle(juce::Slider::NoTextBox, false, 80, 20);
+        egLevelSliders[i]->setExplicitFocusOrder(4 + i * 2);
+        egLevelSliders[i]->setBounds(x, 128, 34, 34);
+        addAndMakeVisible(egLevelSliders[i].get());
+        binder->attach(egLevelSliders[i].get());
+
+        egRateSliders[i] = std::make_unique<DXSlider>(IDs::egRate.op(num).idx(i).name);
+        egRateSliders[i]->setSliderStyle(juce::Slider::RotaryVerticalDrag);
+        egRateSliders[i]->setTextBoxStyle(juce::Slider::NoTextBox, false, 80, 20);
+        egRateSliders[i]->setExplicitFocusOrder(5 + i * 2);
+        egRateSliders[i]->setBounds(x, 169, 34, 34);
+        addAndMakeVisible(egRateSliders[i].get());
+        binder->attach(egRateSliders[i].get());
+    }
 
     auto opLevel = std::make_unique<DXSlider>(IDs::outputLevel.op(num).name);
     opLevel->setExplicitFocusOrder(15);
@@ -231,28 +207,24 @@ OperatorEditor::OperatorEditor(DexedAudioProcessor &processor, int num) : proces
 }
 
 OperatorEditor::~OperatorEditor() {
+    binder->freeAttachments();
     envDisplay = nullptr;
     vu = nullptr;
     contextMenuAdapter = nullptr;
 }
 
 //==============================================================================
-static void overrideOpLabel(Graphics& g, const String &text, int x, int y) {
-    g.drawText(text, x + 6, y + 29, 22, 12, Justification::centred, false);
-}
-
 void OperatorEditor::paint(juce::Graphics& g) {
     g.drawImage(background, 0, 0, 287, 218, 0, 0, 574, 436);
 
     if ( adsrMode ) {
-        g.setFont(juce::Font(juce::FontOptions().withHeight(15.0f)));
-        g.setColour(Colours::black.withAlpha(0.8f));
-        g.fillRoundedRectangle(7, 129, 112, 81, 5);
+        g.setColour(Colours::black.withAlpha(0.85f));
+        g.fillRoundedRectangle(7, 158, 112, 13, 3);
         g.setColour(Colours::white);
-        overrideOpLabel(g, "A", 5, 169);
-        overrideOpLabel(g, "S", 61, 128);
-        overrideOpLabel(g, "D", 61, 169);
-        overrideOpLabel(g, "R", 89, 169);
+        g.setFont(juce::Font(juce::FontOptions().withHeight(11.0f)));
+        g.drawText("A", 8, 158, 28, 13, Justification::centred, false);
+        g.drawText("S/D", 64, 158, 28, 13, Justification::centred, false);
+        g.drawText("R", 92, 158, 28, 13, Justification::centred, false);
     }
 
     if ( opSwitch->getToggleState() )
@@ -299,14 +271,11 @@ void OperatorEditor::setAdsrMode(bool mode) {
 
     // A = rate 1, D = rate 3, S = level 3, R = rate 4. The other EG stages are forced
     // so the envelope is a classic attack -> decay -> sustain -> release.
-    auto force = [](juce::Slider *s, double v) {
-        s->setValue(v, juce::sendNotificationSync);
-    };
     if ( mode ) {
-        force(egLevelSliders[0], 99);
-        force(egLevelSliders[1], 99);
-        force(egRateSliders[1], 99);
-        force(egLevelSliders[3], 0);
+        egLevelSliders[0]->setValue(99, juce::sendNotificationSync);
+        egLevelSliders[1]->setValue(99, juce::sendNotificationSync);
+        egRateSliders[1]->setValue(99, juce::sendNotificationSync);
+        egLevelSliders[3]->setValue(0, juce::sendNotificationSync);
     }
     egLevelSliders[0]->setEnabled(!mode);
     egLevelSliders[1]->setEnabled(!mode);
