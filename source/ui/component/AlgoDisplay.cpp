@@ -30,7 +30,9 @@ void AlgoDisplay::displayOp(juce::Graphics &g, char id, int x, int y, char link,
     x += 3;
     y *= 21;
     y += 5;
-    
+
+    opBounds[id-1] = juce::Rectangle<int>(x, y, 16, 12).expanded(2);
+
     if ( opOn )
         g.setColour(Colours::white);
     else
@@ -109,7 +111,19 @@ void AlgoDisplay::displayOp(juce::Graphics &g, char id, int x, int y, char link,
     
 }
 
+void AlgoDisplay::mouseDown(const juce::MouseEvent &event) {
+    for (int i=0;i<6;i++) {
+        if ( opBounds[i].contains(event.getPosition()) ) {
+            opSwitch[i].setValue(! opSwitch[i]);
+            return;
+        }
+    }
+}
+
 void AlgoDisplay::paint(Graphics &g) {
+    for (auto &r : opBounds)
+        r = {};
+
     g.setColour(DXLookNFeel::fillColour);
     g.fillRect(1, 3, 20, 15);
     int algo = algoValue;

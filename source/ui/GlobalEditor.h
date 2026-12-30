@@ -43,6 +43,7 @@ public:
     void updatePitchPos(int pos);
     void updateVu(float v);
     void updateDisplay();
+    void setPitchAdsrMode(bool mode);
     ProgramSelector *programs;
 
 #ifdef IMPLEMENT_MidiMonitor
@@ -74,6 +75,11 @@ private:
     //==============================================================================
     std::unique_ptr<juce::ToggleButton> oscSync;
     std::unique_ptr<juce::ToggleButton> lfoSync;
+    bool pitchAdsrMode = false;
+
+    std::unique_ptr<DXSlider> pitchLevelSliders[4];
+    std::unique_ptr<DXSlider> pitchRateSliders[4];
+
     std::unique_ptr<PitchEnvDisplay> pitchEnvDisplay;
     std::unique_ptr<AlgoDisplay> algoDisplay;
     std::unique_ptr<VuMeterOutput> vuOutput;

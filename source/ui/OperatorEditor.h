@@ -2,6 +2,7 @@
 
 #include "JuceHeader.h"
 #include "PluginProcessor.h"
+#include "component/DXComponents.h"
 #include "component/VUMeter.h"
 #include "component/EnvDisplay.h"
 #include "util/AudioComponentContainer.h"
@@ -16,6 +17,7 @@ public:
     void updateEnvPos(char pos);
     void mouseDown(const MouseEvent& e) override;
     void toggleOpSwitch();
+    void setAdsrMode(bool mode);
 
     void paint (juce::Graphics& g) override;
     void resized() override;
@@ -28,6 +30,9 @@ private:
     Image light;
     Image background;
 
+    bool adsrMode = false;
+    std::unique_ptr<DXSlider> egLevelSliders[4];
+    std::unique_ptr<DXSlider> egRateSliders[4];
     std::unique_ptr<EnvDisplay> envDisplay;
     std::unique_ptr<ToggleButton> opSwitch;
     std::unique_ptr<ToggleButton> opMode;

@@ -56,41 +56,25 @@ OperatorEditor::OperatorEditor(DexedAudioProcessor &processor, int num) : proces
     setTitle("Operator " + opNum);
     setFocusContainerType(FocusContainerType::focusContainer);
 
-    std::unique_ptr<DXSlider> eglevel[4];
-    std::unique_ptr<DXSlider> egrate[4];
     for (int i=0; i<4; i++) {
-        eglevel[i] = std::make_unique<DXSlider>(IDs::egLevel.op(num).idx(i).name);
-        egrate[i] = std::make_unique<DXSlider>(IDs::egRate.op(num).idx(i).name);
-        eglevel[i]->setSliderStyle(juce::Slider::RotaryVerticalDrag);
-        eglevel[i]->setTextBoxStyle(juce::Slider::NoTextBox, false, 80, 20);
-        egrate[i]->setSliderStyle(juce::Slider::RotaryVerticalDrag);
-        egrate[i]->setTextBoxStyle(juce::Slider::NoTextBox, false, 80, 20);
-    }
+        const int x = 5 + 28 * i;
 
-    eglevel[0]->setExplicitFocusOrder(4);
-    eglevel[0]->setBounds(5, 128, 34, 34);
-    binder->addAndAttach(std::move(eglevel[0]));
-    eglevel[1]->setExplicitFocusOrder(6);
-    eglevel[1]->setBounds(33, 128, 34, 34);
-    binder->addAndAttach(std::move(eglevel[1]));
-    eglevel[2]->setExplicitFocusOrder(8);
-    eglevel[2]->setBounds(61, 128, 34, 34);
-    binder->addAndAttach(std::move(eglevel[2]));
-    eglevel[3]->setExplicitFocusOrder(10);
-    eglevel[3]->setBounds(89, 128, 34, 34);
-    binder->addAndAttach(std::move(eglevel[3]));
-    egrate[0]->setExplicitFocusOrder(5);
-    egrate[0]->setBounds(5, 169, 34, 34);
-    binder->addAndAttach(std::move(egrate[0]));
-    egrate[1]->setExplicitFocusOrder(7);
-    egrate[1]->setBounds(33, 169, 34, 34);
-    binder->addAndAttach(std::move(egrate[1]));
-    egrate[2]->setExplicitFocusOrder(9);
-    egrate[2]->setBounds(61, 169, 34, 34);
-    binder->addAndAttach(std::move(egrate[2]));
-    egrate[3]->setExplicitFocusOrder(11);
-    egrate[3]->setBounds(89, 169, 34, 34);
-    binder->addAndAttach(std::move(egrate[3]));
+        egLevelSliders[i] = std::make_unique<DXSlider>(IDs::egLevel.op(num).idx(i).name);
+        egLevelSliders[i]->setSliderStyle(juce::Slider::RotaryVerticalDrag);
+        egLevelSliders[i]->setTextBoxStyle(juce::Slider::NoTextBox, false, 80, 20);
+        egLevelSliders[i]->setExplicitFocusOrder(4 + i * 2);
+        egLevelSliders[i]->setBounds(x, 128, 34, 34);
+        addAndMakeVisible(egLevelSliders[i].get());
+        binder->attach(egLevelSliders[i].get());
+
+        egRateSliders[i] = std::make_unique<DXSlider>(IDs::egRate.op(num).idx(i).name);
+        egRateSliders[i]->setSliderStyle(juce::Slider::RotaryVerticalDrag);
+        egRateSliders[i]->setTextBoxStyle(juce::Slider::NoTextBox, false, 80, 20);
+        egRateSliders[i]->setExplicitFocusOrder(5 + i * 2);
+        egRateSliders[i]->setBounds(x, 169, 34, 34);
+        addAndMakeVisible(egRateSliders[i].get());
+        binder->attach(egRateSliders[i].get());
+    }
 
     auto opLevel = std::make_unique<DXSlider>(IDs::outputLevel.op(num).name);
     opLevel->setExplicitFocusOrder(15);
@@ -208,6 +192,7 @@ OperatorEditor::OperatorEditor(DexedAudioProcessor &processor, int num) : proces
     envDisplay = std::make_unique<EnvDisplay>(processor.parameters, num);
     addAndMakeVisible(envDisplay.get());
     envDisplay->setBounds(16, 83, 94, 30);
+    envDisplay->onModeChanged = [this](bool adsr) { setAdsrMode(adsr); };
 
     vu = std::make_unique<VuMeter>();
     addAndMakeVisible(vu.get());
@@ -222,6 +207,7 @@ OperatorEditor::OperatorEditor(DexedAudioProcessor &processor, int num) : proces
 }
 
 OperatorEditor::~OperatorEditor() {
+    binder->freeAttachments();
     envDisplay = nullptr;
     vu = nullptr;
     contextMenuAdapter = nullptr;
@@ -230,6 +216,16 @@ OperatorEditor::~OperatorEditor() {
 //==============================================================================
 void OperatorEditor::paint(juce::Graphics& g) {
     g.drawImage(background, 0, 0, 287, 218, 0, 0, 574, 436);
+
+    if ( adsrMode ) {
+        g.setColour(Colours::black.withAlpha(0.85f));
+        g.fillRoundedRectangle(7, 158, 112, 13, 3);
+        g.setColour(Colours::white);
+        g.setFont(juce::Font(juce::FontOptions().withHeight(11.0f)));
+        g.drawText("A", 8, 158, 28, 13, Justification::centred, false);
+        g.drawText("S/D", 64, 158, 28, 13, Justification::centred, false);
+        g.drawText("R", 92, 158, 28, 13, Justification::centred, false);
+    }
 
     if ( opSwitch->getToggleState() )
         g.setColour(Colours::white);
@@ -263,6 +259,29 @@ void OperatorEditor::updateGain(float v) {
 }
 
 void OperatorEditor::updateDisplay() {
+    // the ADSR mode is not part of the plugin state: leave it when a program is loaded
+    if ( adsrMode ) {
+        setAdsrMode(false);
+        envDisplay->setAdsrMode(false);
+    }
+}
+
+void OperatorEditor::setAdsrMode(bool mode) {
+    adsrMode = mode;
+
+    // A = rate 1, D = rate 3, S = level 3, R = rate 4. The other EG stages are forced
+    // so the envelope is a classic attack -> decay -> sustain -> release.
+    if ( mode ) {
+        egLevelSliders[0]->setValue(99, juce::sendNotificationSync);
+        egLevelSliders[1]->setValue(99, juce::sendNotificationSync);
+        egRateSliders[1]->setValue(99, juce::sendNotificationSync);
+        egLevelSliders[3]->setValue(0, juce::sendNotificationSync);
+    }
+    egLevelSliders[0]->setEnabled(!mode);
+    egLevelSliders[1]->setEnabled(!mode);
+    egRateSliders[1]->setEnabled(!mode);
+    egLevelSliders[3]->setEnabled(!mode);
+    repaint();
 }
 
 
@@ -280,125 +299,6 @@ void OperatorEditor::toggleOpSwitch() {
 }
 
 //[/MiscUserCode]
-
-
-//==============================================================================
-#if 0
-/*  -- Projucer information section --
-
-    This is where the Projucer stores the metadata that describe this GUI layout, so
-    make changes in here at your peril!
-
-BEGIN_JUCER_METADATA
-
-<JUCER_COMPONENT documentType="Component" className="OperatorEditor" componentName=""
-                 parentClasses="public Component" constructorParams="" variableInitialisers=""
-                 snapPixels="2" snapActive="0" snapShown="1" overlayOpacity="0.330"
-                 fixedSize="1" initialWidth="287" initialHeight="218">
-  <BACKGROUND backgroundColour="ffffff"/>
-  <SLIDER name="egl1" id="dc070cc41347df47" memberName="s_egl1" virtualName=""
-          explicitFocusOrder="4" pos="5 128 34 34" min="0.0" max="99.0"
-          int="1.0" style="RotaryVerticalDrag" textBoxPos="NoTextBox" textBoxEditable="1"
-          textBoxWidth="80" textBoxHeight="20" skewFactor="1.0" needsCallback="1"/>
-  <SLIDER name="egl2" id="66f5195e9c374029" memberName="s_egl2" virtualName=""
-          explicitFocusOrder="6" pos="33 128 34 34" min="0.0" max="99.0"
-          int="1.0" style="RotaryVerticalDrag" textBoxPos="NoTextBox" textBoxEditable="1"
-          textBoxWidth="80" textBoxHeight="20" skewFactor="1.0" needsCallback="1"/>
-  <SLIDER name="egl3" id="9d57bd53203dcdb4" memberName="s_egl3" virtualName=""
-          explicitFocusOrder="8" pos="61 128 34 34" min="0.0" max="99.0"
-          int="1.0" style="RotaryVerticalDrag" textBoxPos="NoTextBox" textBoxEditable="1"
-          textBoxWidth="80" textBoxHeight="20" skewFactor="1.0" needsCallback="1"/>
-  <SLIDER name="egl4" id="4f7c3ece3ea2cf9c" memberName="s_egl4" virtualName=""
-          explicitFocusOrder="10" pos="89 128 34 34" min="0.0" max="99.0"
-          int="1.0" style="RotaryVerticalDrag" textBoxPos="NoTextBox" textBoxEditable="1"
-          textBoxWidth="80" textBoxHeight="20" skewFactor="1.0" needsCallback="1"/>
-  <SLIDER name="egr1" id="2ca8137d80da46fb" memberName="s_egv1" virtualName=""
-          explicitFocusOrder="5" pos="5 169 34 34" min="0.0" max="99.0"
-          int="1.0" style="RotaryVerticalDrag" textBoxPos="NoTextBox" textBoxEditable="1"
-          textBoxWidth="80" textBoxHeight="20" skewFactor="1.0" needsCallback="1"/>
-  <SLIDER name="egr3" id="4ad6d0c532d15973" memberName="s_egv2" virtualName=""
-          explicitFocusOrder="7" pos="33 169 34 34" min="0.0" max="99.0"
-          int="1.0" style="RotaryVerticalDrag" textBoxPos="NoTextBox" textBoxEditable="1"
-          textBoxWidth="80" textBoxHeight="20" skewFactor="1.0" needsCallback="1"/>
-  <SLIDER name="egr3" id="8a2027f9ede16b4f" memberName="s_egv3" virtualName=""
-          explicitFocusOrder="9" pos="61 169 34 34" min="0.0" max="99.0"
-          int="1.0" style="RotaryVerticalDrag" textBoxPos="NoTextBox" textBoxEditable="1"
-          textBoxWidth="80" textBoxHeight="20" skewFactor="1.0" needsCallback="1"/>
-  <SLIDER name="egr4" id="8c04f1c943d837e8" memberName="s_egv4" virtualName=""
-          explicitFocusOrder="11" pos="89 169 34 34" min="0.0" max="99.0"
-          int="1.0" style="RotaryVerticalDrag" textBoxPos="NoTextBox" textBoxEditable="1"
-          textBoxWidth="80" textBoxHeight="20" skewFactor="1.0" needsCallback="1"/>
-  <SLIDER name="opLevel" id="f8521c8214fb8993" memberName="opLevel" virtualName=""
-          explicitFocusOrder="15" pos="245 76 34 34" min="0.0" max="99.0"
-          int="1.0" style="RotaryVerticalDrag" textBoxPos="NoTextBox" textBoxEditable="1"
-          textBoxWidth="80" textBoxHeight="20" skewFactor="1.0" needsCallback="1"/>
-  <SLIDER name="opFine" id="e445aa61bd6cddcb" memberName="opFine" virtualName=""
-          explicitFocusOrder="3" pos="78 24 34 34" min="0.0" max="99.0"
-          int="1.0" style="RotaryVerticalDrag" textBoxPos="NoTextBox" textBoxEditable="1"
-          textBoxWidth="80" textBoxHeight="20" skewFactor="1.0" needsCallback="1"/>
-  <SLIDER name="opCoarse" id="4eec63d30d7488d2" memberName="opCoarse" virtualName=""
-          explicitFocusOrder="2" pos="43 24 34 34" min="0.0" max="31.0"
-          int="1.0" style="RotaryVerticalDrag" textBoxPos="NoTextBox" textBoxEditable="1"
-          textBoxWidth="80" textBoxHeight="20" skewFactor="1.0" needsCallback="1"/>
-  <LABEL name="khz" id="eb961eed8902a6fc" memberName="khzDisplay" virtualName=""
-         explicitFocusOrder="0" pos="15 10 95 10" bkgCol="6a000000" textCol="ffffffff"
-         outlineCol="0" edTextCol="ff000000" edBkgCol="0" labelText="1,000 kHz"
-         editableSingleClick="0" editableDoubleClick="0" focusDiscardsChanges="0"
-         fontname="Default font" fontsize="12.6" kerning="0.0" bold="0"
-         italic="0" justification="36"/>
-  <SLIDER name="detune" id="f093ec8defca2fc2" memberName="detune" virtualName=""
-          explicitFocusOrder="1" pos="6 24 34 34" min="-7.0" max="7.0"
-          int="1.0" style="RotaryVerticalDrag" textBoxPos="NoTextBox" textBoxEditable="0"
-          textBoxWidth="80" textBoxHeight="20" skewFactor="1.0" needsCallback="1"/>
-  <GENERICCOMPONENT name="envDisplay" id="b18856de924c6340" memberName="envDisplay"
-                    virtualName="" explicitFocusOrder="0" pos="16 83 94 30" class="EnvDisplay"
-                    params=""/>
-  <SLIDER name="sclLeftLevel" id="bd6f338ae68e454f" memberName="sclLeftLevel"
-          virtualName="" explicitFocusOrder="16" pos="131 115 34 34" tooltip="Keyboard Scale Level Left Depth "
-          min="0.0" max="99.0" int="1.0" style="RotaryVerticalDrag" textBoxPos="NoTextBox"
-          textBoxEditable="1" textBoxWidth="80" textBoxHeight="20" skewFactor="1.0"
-          needsCallback="1"/>
-  <SLIDER name="sclRightLevel" id="b9e23ed5187fc7e5" memberName="sclRightLevel"
-          virtualName="" explicitFocusOrder="18" pos="241 115 34 34" tooltip="Keyboard Scale Level Right Depth "
-          min="0.0" max="99.0" int="1.0" style="RotaryVerticalDrag" textBoxPos="NoTextBox"
-          textBoxEditable="1" textBoxWidth="80" textBoxHeight="20" skewFactor="1.0"
-          needsCallback="1"/>
-  <SLIDER name="sclLvlBrkPt" id="c563ac3116923bbc" memberName="sclLvlBrkPt"
-          virtualName="" explicitFocusOrder="17" pos="178 130 54 24" tooltip="Scale Level Breakpoint"
-          min="0.0" max="99.0" int="1.0" style="LinearHorizontal" textBoxPos="NoTextBox"
-          textBoxEditable="1" textBoxWidth="80" textBoxHeight="20" skewFactor="1.0"
-          needsCallback="1"/>
-  <SLIDER name="sclRateScaling" id="f0d17c8e09aa4c49" memberName="sclRateScaling"
-          virtualName="" explicitFocusOrder="20" pos="186 179 34 34" tooltip="Keyboard Rate Scaling"
-          min="0.0" max="7.0" int="1.0" style="RotaryVerticalDrag" textBoxPos="NoTextBox"
-          textBoxEditable="1" textBoxWidth="80" textBoxHeight="20" skewFactor="1.0"
-          needsCallback="1"/>
-  <SLIDER name="keyVelSens" id="21795d045d07602b" memberName="keyVelSens"
-          virtualName="" explicitFocusOrder="14" pos="204 76 34 34" min="0.0"
-          max="7.0" int="1.0" style="RotaryVerticalDrag" textBoxPos="NoTextBox"
-          textBoxEditable="1" textBoxWidth="80" textBoxHeight="20" skewFactor="1.0"
-          needsCallback="1"/>
-  <SLIDER name="ampModSens" id="634ceaa7b0f81a6c" memberName="ampModSens"
-          virtualName="" explicitFocusOrder="13" pos="140 76 34 34" min="0.0"
-          max="3.0" int="1.0" style="RotaryVerticalDrag" textBoxPos="NoTextBox"
-          textBoxEditable="1" textBoxWidth="80" textBoxHeight="20" skewFactor="1.0"
-          needsCallback="1"/>
-  <GENERICCOMPONENT name="vu" id="6f952594ea99dc1e" memberName="vu" virtualName=""
-                    explicitFocusOrder="0" pos="132 52 140 8" class="VuMeter" params=""/>
-  <TOGGLEBUTTON name="opMode" id="15db8e5c9dd13966" memberName="opMode" virtualName=""
-                explicitFocusOrder="12" pos="146 19 48 26" buttonText="" connectedEdges="0"
-                needsCallback="1" radioGroupId="0" state="0"/>
-  <GENERICCOMPONENT name="kbdLeftCurve" id="ee4e60dfcd6cb790" memberName="kbdLeftCurve"
-                    virtualName="" explicitFocusOrder="19" pos="128 170 36 26" class="ComboBoxImage"
-                    params=""/>
-  <GENERICCOMPONENT name="kbdRightCurve" id="f5ca44d67593488a" memberName="kbdRightCurve"
-                    virtualName="" explicitFocusOrder="21" pos="240 170 36 26" class="ComboBoxImage"
-                    params=""/>
-</JUCER_COMPONENT>
-
-END_JUCER_METADATA
-*/
-#endif
 
 
 //[EndFile] You can add extra defines here...
