@@ -1135,7 +1135,7 @@ BEGIN_JUCER_METADATA
             textWhenNonSelected="" textWhenNoItems="(no choices)"/>
   <COMBOBOX name="monoPriority" id="5c1f0a9e2b7d4e31" memberName="monoPriority"
             virtualName="" explicitFocusOrder="8" pos="160 282 168 24" editable="0"
-            layout="33" items="Low note&#10;High note&#10;Last note"
+            layout="33" items="DX7&#10;Last note"
             textWhenNonSelected="" textWhenNoItems="(no choices)"/>
   <TOGGLEBUTTON name="showKeyboard" id="c963d2cb8e49ffd7" memberName="showKeyboard"
                 virtualName="LightedToggleButton" explicitFocusOrder="4" pos="264 96 56 24"
