@@ -380,6 +380,8 @@ void DexedAudioProcessor::keydown(uint8_t channel, uint8_t pitch, uint8_t velo) 
     }
 
     if ( monoMode ) {
+        updateMonoDirection(note);
+
         // the new note stays silent if a held note has priority over it
         if ( findMonoPriorityVoice() != note )
             return;
@@ -447,14 +449,37 @@ void DexedAudioProcessor::releaseVoice(int note) {
             voices[note].live = false;
             voices[target].live = true;
             voices[target].dx7_note->transferState(*voices[note].dx7_note);
+            // like the DX7, glide back from the pitch of the released note
+            if ( controllers.portamento_enable_cc && controllers.portamento_cc > 0 )
+                voices[target].dx7_note->initPortamento(*voices[note].dx7_note);
+            // the next note must glide from the note that is now sounding
+            lastActiveVoice = target;
         }
     }
-    
+
     if ( !sustain )
         voices[note].dx7_note->keyup();
 }
 
+void DexedAudioProcessor::updateMonoDirection(int note) {
+    int previous = -1;
+    for (int i = 0; i < MAX_ACTIVE_NOTES; i++) {
+        if ( i != note && voices[i].keydown &&
+             ( previous == -1 || voices[i].keydown_seq > voices[previous].keydown_seq ) )
+            previous = i;
+    }
+
+    // all keys were released, the lock is over
+    if ( previous == -1 )
+        monoDirection = 0;
+    else if ( monoDirection == 0 && voices[note].midi_note != voices[previous].midi_note )
+        monoDirection = voices[note].midi_note > voices[previous].midi_note ? 1 : -1;
+}
+
 int DexedAudioProcessor::findMonoPriorityVoice() const {
+    // 1 favours the highest note, -1 the lowest, 0 the newest
+    int direction = monoPriority == DEXED_MONO_DX7 ? monoDirection : 0;
+
     int best = -1;
     for (int i = 0; i < MAX_ACTIVE_NOTES; i++) {
         const ProcessorVoice &v = voices[i];
@@ -466,14 +491,9 @@ int DexedAudioProcessor::findMonoPriorityVoice() const {
         }
 
         const ProcessorVoice &b = voices[best];
-        bool newer = v.keydown_seq > b.keydown_seq;
-        bool better = newer;
-        if ( monoPriority == DEXED_MONO_LOW )
-            better = v.midi_note < b.midi_note || (v.midi_note == b.midi_note && newer);
-        else if ( monoPriority == DEXED_MONO_HIGH )
-            better = v.midi_note > b.midi_note || (v.midi_note == b.midi_note && newer);
-
-        if ( better )
+        // positive if v is further than b in the locked direction
+        int interval = (v.midi_note - b.midi_note) * direction;
+        if ( interval > 0 || (interval == 0 && v.keydown_seq > b.keydown_seq) )
             best = i;
     }
     return best;
